@@ -74,7 +74,7 @@ const MD = (function () {
       j++;
     }
     const al = k => aligns[k] ? ' style="text-align:' + aligns[k] + '"' : '';
-    let h = '<table><thead><tr>';
+    let h = '<div class="tbl"><table><thead><tr>';
     head.forEach((c, k) => { h += '<th' + al(k) + '>' + inline(c) + '</th>'; });
     h += '</tr></thead><tbody>';
     body.forEach(r => {
@@ -82,7 +82,7 @@ const MD = (function () {
       head.forEach((_, k) => { h += '<td' + al(k) + '>' + inline(r[k] || '') + '</td>'; });
       h += '</tr>';
     });
-    h += '</tbody></table>';
+    h += '</tbody></table></div>';
     return { html: h, next: j };
   }
 
