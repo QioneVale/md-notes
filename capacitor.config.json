@@ -1,0 +1,11 @@
+{
+  "appId": "com.qionevale.mdnotes",
+  "appName": "Markdown 笔记",
+  "webDir": "public",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#fbfbf9"
+  }
+}
