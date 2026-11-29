@@ -6,6 +6,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
@@ -24,6 +26,8 @@ import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 import org.json.JSONObject;
+
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -352,28 +356,35 @@ public class MdFilesPlugin extends Plugin {
                 wv.getSettings().setJavaScriptEnabled(false);
                 wv.getSettings().setAllowFileAccess(false);
                 printHolder = wv;
+
+                final AtomicBoolean fired = new AtomicBoolean(false);
+                final Runnable go = () -> {
+                    if (!fired.compareAndSet(false, true)) return;
+                    try {
+                        PrintManager pm = (PrintManager) getActivity()
+                                .getSystemService(Context.PRINT_SERVICE);
+                        PrintDocumentAdapter ad = wv.createPrintDocumentAdapter(name);
+                        PrintAttributes attrs = new PrintAttributes.Builder()
+                                .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                                .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                                .build();
+                        pm.print(name, ad, attrs);
+                        call.resolve();
+                    } catch (Exception e) {
+                        call.reject("调起打印失败：" + e.getMessage());
+                    }
+                };
+
                 wv.setWebViewClient(new WebViewClient() {
-                    private boolean fired = false;
                     @Override
                     public void onPageFinished(WebView v, String url) {
-                        if (fired) return;
-                        fired = true;
-                        try {
-                            PrintManager pm = (PrintManager) getActivity()
-                                    .getSystemService(Context.PRINT_SERVICE);
-                            PrintDocumentAdapter ad = v.createPrintDocumentAdapter(name);
-                            PrintAttributes attrs = new PrintAttributes.Builder()
-                                    .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
-                                    .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
-                                    .build();
-                            pm.print(name, ad, attrs);
-                            call.resolve();
-                        } catch (Exception e) {
-                            call.reject("调起打印失败：" + e.getMessage());
-                        }
+                        // 给排版留一点时间，避免打印出半截页面
+                        v.postDelayed(go, 350);
                     }
                 });
                 wv.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
+                // 兜底：某些机型 onPageFinished 不回调
+                new Handler(Looper.getMainLooper()).postDelayed(go, 3000);
             } catch (Exception e) {
                 call.reject("打印失败：" + e.getMessage());
             }
