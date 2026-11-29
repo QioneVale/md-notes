@@ -198,7 +198,13 @@ async function chooseFile() {
 
 async function openFile(item) {
   if (!hasNative()) { toast('浏览器里打不开手机文件'); return; }
-  if (E && E.dirty) await persist(true);
+  if (E && E.dirty) {
+    if (!E.uri) {
+      if (E.text.trim()) { const ok = await saveAsDialog(); if (!ok) return; }
+    } else {
+      await persist(true);
+    }
+  }
   const it = item || {};
   try {
     const r = await call('readFile', { uri: it.uri });

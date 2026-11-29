@@ -73,7 +73,7 @@ function renderHome() {
         <div class="tb-title">Markdown 笔记</div>
         <div class="tb-sub">${hasFolder ? esc(S.folder.name) + ' · ' + S.files.length + ' 篇' : '文件存在手机上，离线可用'}</div>
       </div>
-      <button class="icon-btn" onclick="openFile()" title="打开文件">${ICON.file}</button>
+      <button class="icon-btn" onclick="chooseFile()" title="打开文件">${ICON.file}</button>
       <button class="icon-btn" onclick="openHomeMenu()">${ICON.more}</button>
     </div>
     <div class="listwrap">${folderBar}${body}</div>
