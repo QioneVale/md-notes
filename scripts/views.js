@@ -1,5 +1,5 @@
 /* ============================================================
-   视图
+   视图：首页 / 目录 / 各类弹层
    ============================================================ */
 const ICON = {
   back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -9,6 +9,7 @@ const ICON = {
   save: '<svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v6h7V4M8 20v-6h8v6"/></svg>',
   edit: '<svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M14 6l4 4"/></svg>',
   eye: '<svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>',
+  split: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   toc: '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h11M4 18h7"/></svg>',
   find: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.2"/><path d="M20 20l-4.3-4.3"/></svg>',
@@ -17,47 +18,109 @@ const ICON = {
   close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>',
   moon: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></svg>',
-  empty: '<svg viewBox="0 0 24 24"><path d="M4 19.5V6a2 2 0 012-2h9l5 5v10.5a2 2 0 01-2 2H6a2 2 0 01-2-2z"/><path d="M14 4v6h6M8 13h8M8 17h5"/></svg>'
+  empty: '<svg viewBox="0 0 24 24"><path d="M4 19.5V6a2 2 0 012-2h9l5 5v10.5a2 2 0 01-2 2H6a2 2 0 01-2-2z"/><path d="M14 4v6h6M8 13h8M8 17h5"/></svg>',
+  undo: '<svg viewBox="0 0 24 24"><path d="M9 14l-4-4 4-4"/><path d="M5 10h8.5a5.5 5.5 0 010 11H9"/></svg>',
+  redo: '<svg viewBox="0 0 24 24"><path d="M15 14l4-4-4-4"/><path d="M19 10h-8.5a5.5 5.5 0 000 11H15"/></svg>',
+  star: '<svg viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.8l5.9-.9z"/></svg>',
+  copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h8"/></svg>',
+  move: '<svg viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 014.5 6h4l2 2.4h7A1.5 1.5 0 0119 10v7.5a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 013 17.5z"/><path d="M12 11v5M9.8 13.8L12 16l2.2-2.2"/></svg>',
+  image: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-6 6"/></svg>',
+  history: '<svg viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 108.5-8.5A8.5 8.5 0 005 8"/><path d="M3 4v4.5h4.5M12 7.5V12l3 2"/></svg>',
+  search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.2"/><path d="M20 20l-4.3-4.3"/></svg>',
+  share: '<svg viewBox="0 0 24 24"><path d="M12 15V4M8.5 7.5L12 4l3.5 3.5"/><path d="M5 13v6a1.5 1.5 0 001.5 1.5h11A1.5 1.5 0 0019 19v-6"/></svg>',
+  code: '<svg viewBox="0 0 24 24"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/></svg>',
+  width: '<svg viewBox="0 0 24 24"><path d="M3 6v12M21 6v12M7 12h10M9.5 9.5L7 12l2.5 2.5M14.5 9.5L17 12l-2.5 2.5"/></svg>',
+  folderPlus: '<svg viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 014.5 6h4l2 2.4h7A1.5 1.5 0 0119 10v7.5a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 013 17.5z"/><path d="M11 12.5v4M9 14.5h4"/></svg>',
+  chev: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'
 };
 
 /* ================= 首页 ================= */
+let HOME_ITEMS = [];
+let HOME_STARS = [];
+
+function fileItem(f, parentId) {
+  return {
+    uri: f.uri, name: f.name, treeUri: S.folder ? S.folder.uri : (f.treeUri || null),
+    docId: f.docId, isDir: !!f.isDir, size: f.size, mtime: f.mtime,
+    parentId: parentId || null
+  };
+}
+
 function renderHome() {
   const el = document.getElementById('v-home');
   const hasFolder = !!S.folder;
-  const items = hasFolder
-    ? sortFiles(S.files).map(f => ({ uri: f.uri, name: f.name, treeUri: S.folder.uri, docId: f.docId, size: f.size, mtime: f.mtime }))
-    : sortFiles(S.recent.map(r => ({ uri: r.uri, name: r.name, treeUri: r.treeUri || null, docId: r.docId || null, size: 0, mtime: r.mtime })));
+  const entries = hasFolder ? sortEntries(S.entries) : [];
+  HOME_ITEMS = hasFolder
+    ? entries.map(f => fileItem(f, S.dir ? S.dir.docId : null))
+    : sortEntries(S.recent.map(r => ({ uri: r.uri, name: r.name, mtime: r.mtime, docId: r.docId, treeUri: r.treeUri, size: 0, isDir: false })))
+      .map(f => fileItem(f, null));
+  HOME_STARS = S.stars.slice();
 
-  let rows = '';
-  if (items.length) {
-    rows = items.map((f, i) => {
-      const meta = [fmtSize(f.size), f.mtime ? fmtRel(f.mtime) : ''].filter(Boolean).join(' · ');
-      return `<div class="row" onclick="openAt(${i})">
-        <div class="ri">MD</div>
-        <div class="rt"><b>${esc(baseName(f.name))}</b><span>${esc(meta || f.name)}</span></div>
-        <button class="more" onclick="event.stopPropagation();rowMenu(${i})">${ICON.more}</button>
-      </div>`;
-    }).join('');
+  const rowHtml = (f, i, kind) => {
+    const meta = kind === 'star'
+      ? '收藏'
+      : f.isDir
+        ? '文件夹'
+        : [fmtSize(f.size), f.mtime ? fmtRel(f.mtime) : ''].filter(Boolean).join(' · ');
+    return `<div class="row" data-kind="${kind}" data-i="${i}" onclick="rowTap(this)">
+      <div class="ri${f.isDir ? ' dir' : ''}">${f.isDir ? ICON.folder : 'MD'}</div>
+      <div class="rt"><b>${esc(f.isDir ? f.name : baseName(f.name))}</b>
+        <span>${esc(meta || f.name)}</span></div>
+      <button class="more" onclick="event.stopPropagation();rowMenuEl(this)">${ICON.more}</button>
+    </div>`;
+  };
+
+  const drafts = pendingDrafts();
+  let banner = '';
+  if (drafts.length) {
+    banner = `<div class="draftbar" onclick="restoreDraft(0)">
+      <div class="di">!</div>
+      <div class="dt"><b>有 ${drafts.length} 份没写完的草稿</b><span>${esc(drafts[0].name || '未命名')} · ${fmtRel(drafts[0].at)}</span></div>
+      <div class="ch">接着写</div>
+    </div>`;
   }
 
-  const folderBar = hasFolder
-    ? `<div class="folderbar" onclick="folderMenu()">
-         <div class="fi">${ICON.folder}</div>
-         <div class="ft"><b>${esc(S.folder.name)}</b><span>${S.files.length} 个文件 · 点这里更换</span></div>
-         <div class="ch">更换</div>
+  const parentName = inSubDir()
+    ? (S.dir.stack.length ? S.dir.stack[S.dir.stack.length - 1].name : S.folder.name)
+    : '';
+  const crumb = (hasFolder && inSubDir())
+    ? `<div class="crumb">
+         <button class="back" onclick="upDir()">${ICON.back}<span>上级</span></button>
+         <div class="path">${esc(parentName)}</div>
        </div>`
     : '';
 
+  const folderBar = (hasFolder && !inSubDir())
+    ? `<div class="folderbar" onclick="folderMenu()">
+         <div class="fi">${ICON.folder}</div>
+         <div class="ft"><b>${esc(S.folder.name)}</b>
+           <span>${S.entries.filter(x => !x.isDir).length} 篇 · ${S.entries.filter(x => x.isDir).length} 个文件夹</span></div>
+         <div class="ch">管理</div>
+       </div>`
+    : '';
+
+  let starSec = '';
+  if (HOME_STARS.length) {
+    starSec = `<div class="sec"><h4>收藏</h4><span>${HOME_STARS.length}</span></div>`
+      + HOME_STARS.map((f, i) => rowHtml(fileItem(f, f.parentId), i, 'star')).join('');
+  }
+
   let body;
-  if (items.length) {
-    body = `<div class="sec"><h4>${hasFolder ? '全部笔记' : '最近打开'}</h4><span>${items.length} 篇</span></div>${rows}`;
-  } else if (hasFolder) {
-    body = `<div class="empty">${ICON.empty}<h3>这个文件夹里还没有 md</h3>
-      <p>点右下角 + 新建一篇，或者换一个放着笔记的文件夹。</p>
-      <div class="btns">
-        <button class="btn pri" onclick="newDocSheet()">新建一篇</button>
-        <button class="btn ghost" onclick="chooseFolder()">换个文件夹</button>
-      </div></div>`;
+  if (hasFolder) {
+    if (HOME_ITEMS.length) {
+      body = `<div class="sec"><h4>${inSubDir() ? esc(S.dir.name) : '全部笔记'}</h4><span>${HOME_ITEMS.length} 项</span></div>`
+        + HOME_ITEMS.map((f, i) => rowHtml(f, i, 'file')).join('');
+    } else {
+      body = `<div class="empty">${ICON.empty}<h3>${inSubDir() ? '这个文件夹是空的' : '这里还没有 md 文件'}</h3>
+        <p>点右下角 + 新建一篇${inSubDir() ? '，或返回上级看看' : '，也可以换个放着笔记的文件夹'}。</p>
+        <div class="btns">
+          <button class="btn pri" onclick="newDocSheet()">新建一篇</button>
+          <button class="btn ghost" onclick="chooseFolder()">换个文件夹</button>
+        </div></div>`;
+    }
+  } else if (HOME_ITEMS.length) {
+    body = `<div class="sec"><h4>最近打开</h4><span>${HOME_ITEMS.length}</span></div>`
+      + HOME_ITEMS.map((f, i) => rowHtml(f, i, 'file')).join('');
   } else {
     body = `<div class="empty">${ICON.empty}<h3>开始写第一篇</h3>
       <p>可连一个专门放笔记的文件夹，也可以从手机任意位置打开现成的 .md。文件始终留在你的手机上。</p>
@@ -70,432 +133,128 @@ function renderHome() {
   el.innerHTML = `
     <div class="top">
       <div class="tb-mid">
-        <div class="tb-title">Markdown 笔记</div>
-        <div class="tb-sub">${hasFolder ? esc(S.folder.name) + ' · ' + S.files.length + ' 篇' : '文件存在手机上，离线可用'}</div>
+        <div class="tb-title">${hasFolder && inSubDir() ? esc(S.dir.name) : 'Markdown 笔记'}</div>
+        <div class="tb-sub">${hasFolder
+          ? (inSubDir() ? esc(S.folder.name) + ' · ' + S.entries.filter(x => !x.isDir).length + ' 篇' : esc(S.folder.name) + ' · ' + S.entries.filter(x => !x.isDir).length + ' 篇')
+          : '文件存在手机上，离线可用'}</div>
       </div>
+      <button class="icon-btn" onclick="openSearchSheet()" title="搜索">${ICON.search}</button>
       <button class="icon-btn" onclick="chooseFile()" title="打开文件">${ICON.file}</button>
       <button class="icon-btn" onclick="openHomeMenu()">${ICON.more}</button>
     </div>
-    <div class="listwrap">${folderBar}${body}</div>
+    <div class="listwrap">${crumb}${banner}${folderBar}${starSec}${body}</div>
     <button class="fab" onclick="newDocSheet()">${ICON.plus}</button>`;
 }
 
-/* ================= 编辑器 ================= */
-function buildEditor() {
-  const el = document.getElementById('v-editor');
-  el.innerHTML = `
-    <div class="top" id="edTop">
-      <button class="icon-btn" onclick="backHome()">${ICON.back}</button>
-      <div class="tb-mid" onclick="openRename()">
-        <div class="tb-title" id="edTitle">${esc(baseName(E.name))}<span class="dot" id="edDot"></span></div>
-        <div class="tb-sub" id="edSub">…</div>
-      </div>
-      <button class="icon-btn" onclick="openOutline()" title="大纲">${ICON.toc}</button>
-      <button class="icon-btn" onclick="openFind()" title="查找">${ICON.find}</button>
-      <button class="icon-btn" onclick="saveNow()" title="保存">${ICON.save}</button>
-      <button class="icon-btn" onclick="openEditorMenu()">${ICON.more}</button>
-    </div>
-
-    <div class="segwrap">
-      <div class="seg">
-        <button id="segEdit" onclick="setMode('edit')">${ICON.edit}编辑</button>
-        <button id="segView" onclick="setMode('view')">${ICON.eye}预览</button>
-      </div>
-    </div>
-
-    <div class="main">
-      <div class="editorwrap">
-        <div class="toolwrap"><div class="tools" id="tools">
-          <button class="tool" data-t="h1"><b>H1</b></button>
-          <button class="tool" data-t="h2"><b>H2</b></button>
-          <div class="tool sep"></div>
-          <button class="tool" data-t="bold"><b>B</b></button>
-          <button class="tool" data-t="italic"><i class="it">I</i></button>
-          <button class="tool" data-t="strike"><s>S</s></button>
-          <button class="tool" data-t="code">&lt;/&gt;</button>
-          <button class="tool" data-t="pre">{&nbsp;}</button>
-          <div class="tool sep"></div>
-          <button class="tool" data-t="quote">&gt;</button>
-          <button class="tool" data-t="ul">•</button>
-          <button class="tool" data-t="ol">1.</button>
-          <button class="tool" data-t="task">☐</button>
-          <div class="tool sep"></div>
-          <button class="tool" data-t="link">链接</button>
-          <button class="tool" data-t="image">图片</button>
-          <button class="tool" data-t="table">表格</button>
-          <button class="tool" data-t="hr">—</button>
-        </div></div>
-        <textarea id="ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"
-          placeholder="从这里开始写。支持 Markdown 语法，右边「预览」看效果。"></textarea>
-        <div id="preview" class="md hidden"></div>
-      </div>
-
-      <div class="findbar" id="findbar">
-        <div class="findrow">
-          <input id="findInput" placeholder="查找" autocapitalize="off" autocomplete="off">
-          <div class="findnav">
-            <button onclick="findPrev()">${ICON.up}</button>
-            <button onclick="findNext()">${ICON.down}</button>
-            <button onclick="closeFind()">${ICON.close}</button>
-          </div>
-        </div>
-        <div class="findrow">
-          <input id="repInput" placeholder="替换为" autocapitalize="off" autocomplete="off">
-          <button class="btn sm" onclick="replaceOne()">替换</button>
-          <button class="btn sm" onclick="replaceAll()">全部</button>
-        </div>
-        <div class="findinfo" id="findInfo">输入关键词开始查找</div>
-      </div>
-    </div>
-
-    <div class="status">
-      <span id="statLeft">—</span>
-      <span class="sp"></span>
-      <span class="savemark" id="statRight"><i></i><span>已保存</span></span>
-    </div>`;
-
-  const ta = document.getElementById('ta');
-  ta.value = E.text;
-  ta.addEventListener('input', onEditorInput);
-  ta.addEventListener('scroll', () => {
-    const top = document.getElementById('edTop');
-    if (top) top.classList.toggle('scrolled', ta.scrollTop > 4);
-  });
-  document.getElementById('tools').addEventListener('click', ev => {
-    const b = ev.target.closest('[data-t]');
-    if (b) applyTool(b.getAttribute('data-t'));
-  });
-  const fIn = document.getElementById('findInput');
-  if (fIn) fIn.addEventListener('input', e => findScan(e.target.value.trim()));
-  const rIn = document.getElementById('repInput');
-  if (rIn) rIn.addEventListener('keydown', e => {
-    if (e.key === 'Enter') { e.preventDefault(); replaceOne(); }
-  });
-  el.dataset.built = E._sig || '1';
+function rowTap(el) {
+  if (LP_DONE) { LP_DONE = false; return; }
+  const kind = el.getAttribute('data-kind');
+  const i = +el.getAttribute('data-i');
+  const it = kind === 'star' ? HOME_STARS[i] : HOME_ITEMS[i];
+  if (!it) return;
+  if (it.isDir) { enterDir(it); return; }
+  openFile(it, {});
 }
 
-function renderEditor() {
-  const el = document.getElementById('v-editor');
-  if (!E) { VIEW = 'home'; renderHome(); return; }
-  if (!el.dataset.built || el.dataset.built !== (E._sig || '1')) buildEditor();
-  renderEditorHead();
-  setMode(E.mode || 'edit', true);
-  updateStatusBar();
+function rowMenuEl(el) {
+  const kind = el.closest('.row').getAttribute('data-kind');
+  const i = +el.closest('.row').getAttribute('data-i');
+  const it = (kind === 'star' ? HOME_STARS[i] : HOME_ITEMS[i]);
+  if (!it) return;
+  rowMenu(it);
 }
 
-function renderEditorHead() {
-  const t = document.getElementById('edTitle');
-  const d = document.getElementById('edDot');
-  if (t) t.innerHTML = esc(baseName(E.name)) + '<span class="dot' + (E.dirty ? ' on' : '') + '" id="edDot"></span>';
-  updateStatusBar();
+/* 长按 */
+let LP_TIMER = null, LP_DONE = false;
+function bindLongPress() {
+  document.addEventListener('touchstart', ev => {
+    const row = ev.target.closest('.row');
+    if (!row) return;
+    LP_DONE = false;
+    clearTimeout(LP_TIMER);
+    LP_TIMER = setTimeout(() => {
+      LP_DONE = true;
+      rowMenuEl(row.querySelector('.more') || row);
+      if (window.navigator && navigator.vibrate) navigator.vibrate(12);
+    }, 450);
+  }, { passive: true });
+  document.addEventListener('touchmove', () => clearTimeout(LP_TIMER), { passive: true });
+  document.addEventListener('touchend', () => clearTimeout(LP_TIMER), { passive: true });
+  document.addEventListener('touchcancel', () => clearTimeout(LP_TIMER), { passive: true });
 }
 
-function updateStatusBar() {
-  if (!E) return;
-  const c = MD.count(E.text);
-  const left = document.getElementById('statLeft');
-  const right = document.getElementById('statRight');
-  const sub = document.getElementById('edSub');
-  if (sub) sub.textContent = (E.dirty ? '未保存' : (E.savedAt ? '已保存' : '未保存'))
-    + ' · ' + c.words + ' 字';
-  if (left) left.innerHTML = '<b>' + c.words + '</b> 字 · ' + c.lines + ' 行';
-  if (right) {
-    right.className = 'savemark' + (E.err ? ' err' : E.dirty ? ' dirty' : '');
-    right.innerHTML = '<i></i><span>' + (E.err ? '保存失败' : E.dirty ? '未保存' : '已保存' + (E.savedAt ? ' ' + fmtClock(E.savedAt) : '')) + '</span>';
-  }
-  const dot = document.getElementById('edDot');
-  if (dot) dot.classList.toggle('on', !!E.dirty);
-}
-
-function onEditorInput() {
-  if (!E) return;
-  const ta = document.getElementById('ta');
-  E.text = ta.value;
-  markDirty();
-  if (E.mode === 'view') renderPreview();
-}
-
-function focusEditor(end) {
-  const ta = document.getElementById('ta');
-  if (!ta) return;
-  ta.focus();
-  const n = ta.value.length;
-  if (end) ta.setSelectionRange(n, n);
-}
-
-function setMode(m, silent) {
-  if (!E) return;
-  E.mode = m;
-  const ta = document.getElementById('ta');
-  const pv = document.getElementById('preview');
-  const se = document.getElementById('segEdit');
-  const sv = document.getElementById('segView');
-  const tools = document.getElementById('tools');
-  if (!ta || !pv) return;
-  if (m === 'view') {
-    renderPreview();
-    ta.classList.add('hidden');
-    pv.classList.remove('hidden');
-    if (se) se.classList.remove('on');
-    if (sv) sv.classList.add('on');
-    if (tools) tools.style.display = 'none';
-    ta.blur();
-  } else {
-    ta.classList.remove('hidden');
-    pv.classList.add('hidden');
-    if (se) se.classList.add('on');
-    if (sv) sv.classList.remove('on');
-    if (tools) tools.style.display = 'flex';
-    if (!silent) setTimeout(() => ta.focus(), 60);
-  }
-  applyTheme();
-}
-
-function renderPreview() {
-  const pv = document.getElementById('preview');
-  if (!pv || !E) return;
-  const r = MD.render(E.text);
-  let html = r.html || '<p style="color:var(--ink3)">还没有内容</p>';
-  if (typeof FIND !== 'undefined' && FIND && FIND.q && FIND.q.length >= 1) {
-    html = html.split(MD.esc(FIND.q)).join('<span class="hlt">' + MD.esc(FIND.q) + '</span>');
-  }
-  pv.innerHTML = html;
-  pv.scrollTop = 0;
-}
-
-/* ================= 工具条 ================= */
-function applyTool(t) {
-  const ta = document.getElementById('ta');
-  if (!ta || !E) return;
-  if (E.mode === 'view') { setMode('edit'); setTimeout(() => applyTool(t), 80); return; }
-  ta.focus();
-  const s = ta.selectionStart, e2 = ta.selectionEnd;
-  const v = ta.value;
-  const sel = v.slice(s, e2);
-
-  const wrap = (a, b, ph) => {
-    const inner = sel || ph || '';
-    const nv = v.slice(0, s) + a + inner + b + v.slice(e2);
-    const cs = s + a.length;
-    setVal(nv, cs, cs + inner.length);
-  };
-
-  const linePrefix = (p, toggle) => {
-    const ls = v.lastIndexOf('\n', s - 1) + 1;
-    let le = v.indexOf('\n', e2);
-    if (le < 0) le = v.length;
-    const seg = v.slice(ls, le);
-    const lines = seg.split('\n');
-    const has = lines.every(l => l.startsWith(p));
-    const out = lines.map(l => {
-      if (has) return l.slice(p.length);
-      return /^(\s*)([-*+]\s|\d+[.)]\s|>\s?|#{1,6}\s)?/.test(l) ? l.replace(/^(\s*)([-*+]\s|\d+[.)]\s|>\s?|#{1,6}\s)?/, '$1' + p) : p + l;
-    }).join('\n');
-    const nv = v.slice(0, ls) + out + v.slice(le);
-    setVal(nv, ls + out.length, ls + out.length);
-  };
-
-  switch (t) {
-    case 'h1': linePrefix('# '); break;
-    case 'h2': linePrefix('## '); break;
-    case 'h3': linePrefix('### '); break;
-    case 'bold': wrap('**', '**', '粗体'); break;
-    case 'italic': wrap('*', '*', '斜体'); break;
-    case 'strike': wrap('~~', '~~', '删除线'); break;
-    case 'code': wrap('`', '`', '代码'); break;
-    case 'pre': wrap('```\n', '\n```', '代码块'); break;
-    case 'quote': linePrefix('> '); break;
-    case 'ul': linePrefix('- '); break;
-    case 'ol': linePrefix('1. '); break;
-    case 'task': linePrefix('- [ ] '); break;
-    case 'link': wrap('[', '](https://)', '链接文字'); break;
-    case 'image': wrap('![', '](图片路径)', '图片说明'); break;
-    case 'hr': {
-      const nv = v.slice(0, s) + '\n---\n' + v.slice(e2);
-      setVal(nv, s + 5, s + 5);
-      break;
-    }
-    case 'table': {
-      const tpl = '\n| 列一 | 列二 |\n| --- | --- |\n| 内容 | 内容 |\n';
-      const nv = v.slice(0, s) + tpl + v.slice(e2);
-      setVal(nv, s + tpl.length, s + tpl.length);
-      break;
-    }
-  }
-}
-
-function setVal(nv, cs, ce) {
-  const ta = document.getElementById('ta');
-  ta.value = nv;
-  ta.setSelectionRange(cs, ce);
-  E.text = nv;
-  markDirty();
-  ta.focus();
-}
-
-/* ================= 大纲 ================= */
-function openOutline() {
-  if (!E) return;
-  const r = MD.render(E.text);
-  const hs = r.headings;
-  let body;
-  if (!hs.length) {
-    body = '<div class="toc"><div class="none">还没有标题。用 # 开头写一行，就会出现在这里。</div></div>';
-  } else {
-    body = '<div class="toc">' + hs.map(h =>
-      `<button class="l${Math.min(h.level, 4)}" data-act="jump" data-hid="${h.id}">${esc(h.text || '未命名标题')}</button>`
-    ).join('') + '</div>';
-  }
-  openSheet({
-    title: '大纲',
-    desc: hs.length ? hs.length + ' 个标题' : '',
-    body,
-    actions: {
-      jump: el => {
-        const id = el.getAttribute('data-hid');
-        closeSheet();
-        setMode('view', true);
-        setTimeout(() => {
-          const t = document.getElementById(id);
-          if (t) t.scrollIntoView({ block: 'start', behavior: 'smooth' });
-        }, 80);
-      }
-    }
-  });
-}
-
-/* ================= 查找替换 ================= */
-let FIND = { q: '', hits: [], idx: -1 };
-
-function openFind() {
-  const bar = document.getElementById('findbar');
-  if (!bar) return;
-  bar.classList.add('on');
-  const i = document.getElementById('findInput');
-  if (E.mode === 'view') setMode('edit', true);
-  setTimeout(() => { i.focus(); i.select(); }, 80);
-}
-
-function closeFind() {
-  const bar = document.getElementById('findbar');
-  if (bar) bar.classList.remove('on');
-  FIND = { q: '', hits: [], idx: -1 };
-  if (E) renderPreview();
-}
-
-function findScan(q) {
-  const ta = document.getElementById('ta');
-  const info = document.getElementById('findInfo');
-  if (!ta) return;
-  FIND.q = q;
-  FIND.hits = [];
-  FIND.idx = -1;
-  if (!q) {
-    info.className = 'findinfo';
-    info.textContent = '输入关键词开始查找';
+function restoreDraft(i) {
+  const d = pendingDrafts()[i];
+  if (!d) return;
+  if (d.uri) {
+    openFile({ uri: d.uri, name: d.name, treeUri: null, docId: null });
     return;
   }
-  const lower = ta.value.toLowerCase();
-  const qq = q.toLowerCase();
-  let i = 0;
-  while (true) {
-    const p = lower.indexOf(qq, i);
-    if (p < 0) break;
-    FIND.hits.push(p);
-    i = p + qq.length;
-    if (FIND.hits.length > 2000) break;
+  if (!hasNative()) { toast('装到手机上才能接着写'); return; }
+  E = {
+    uri: null, docId: null, treeUri: null, parentId: null,
+    name: d.name || '未命名.md', text: d.text || '',
+    dirty: true, mode: 'edit', savedAt: 0, err: '', mtime: 0, _sig: uid()
+  };
+  UNDO_RESET();
+  VIEW = 'editor';
+  render();
+}
+
+/* ================= 列表菜单 ================= */
+function rowMenu(it) {
+  if (it.isDir) {
+    openSheet({
+      title: it.name,
+      desc: '文件夹',
+      body: `<div class="menu">
+        <button data-act="open">${ICON.folder}<b>打开</b></button>
+        <button data-act="rename">${ICON.edit}<b>重命名</b></button>
+      </div>`,
+      actions: {
+        open: () => { closeSheet(); enterDir(it); },
+        rename: () => { closeSheet(); openRenameSheet(it, null); }
+      }
+    });
+    return;
   }
-  if (!FIND.hits.length) {
-    info.className = 'findinfo warn';
-    info.textContent = '没有找到「' + q + '」';
-  } else {
-    info.className = 'findinfo';
-    info.textContent = '找到 ' + FIND.hits.length + ' 处';
-    findNext();
-  }
-}
-
-function findStep(dir) {
-  const ta = document.getElementById('ta');
-  if (!ta || !FIND.hits.length) return;
-  FIND.idx = (FIND.idx + dir + FIND.hits.length) % FIND.hits.length;
-  const p = FIND.hits[FIND.idx];
-  ta.focus();
-  ta.setSelectionRange(p, p + FIND.q.length);
-  const info = document.getElementById('findInfo');
-  if (info) { info.className = 'findinfo'; info.textContent = '第 ' + (FIND.idx + 1) + ' / ' + FIND.hits.length + ' 处'; }
-  // 让选区进视口
-  const lh = parseFloat(getComputedStyle(ta).lineHeight) || 26;
-  const before = ta.value.slice(0, p).split('\n').length;
-  const target = Math.max(0, (before - 3) * lh);
-  if (Math.abs(ta.scrollTop - target) > ta.clientHeight) ta.scrollTop = target;
-}
-function findNext() { findStep(1); }
-function findPrev() { findStep(-1); }
-
-function replaceOne() {
-  const ta = document.getElementById('ta');
-  const rep = document.getElementById('repInput').value;
-  if (!ta || !FIND.q) return;
-  const s = ta.selectionStart;
-  if (ta.value.slice(s, s + FIND.q.length) === FIND.q) {
-    const nv = ta.value.slice(0, s) + rep + ta.value.slice(s + FIND.q.length);
-    ta.value = nv;
-    E.text = nv;
-    markDirty();
-    ta.setSelectionRange(s + rep.length, s + rep.length);
-    findScan(FIND.q);
-  } else {
-    findNext();
-  }
-}
-
-function replaceAll() {
-  const ta = document.getElementById('ta');
-  const rep = document.getElementById('repInput').value;
-  if (!ta || !FIND.q) return;
-  const n = ta.value.split(FIND.q).length - 1;
-  if (!n) { toast('没有可替换的'); return; }
-  const nv = ta.value.split(FIND.q).join(rep);
-  ta.value = nv;
-  E.text = nv;
-  markDirty();
-  findScan(FIND.q);
-  toast('替换了 ' + n + ' 处');
-}
-
-/* ================= 首页操作 ================= */
-function rowItems() {
-  return S.folder
-    ? sortFiles(S.files).map(f => ({ uri: f.uri, name: f.name, treeUri: S.folder.uri, docId: f.docId, size: f.size, mtime: f.mtime }))
-    : sortFiles(S.recent.map(r => ({ uri: r.uri, name: r.name, treeUri: r.treeUri || null, docId: r.docId || null, mtime: r.mtime })));
-}
-
-function openAt(i) {
-  const it = rowItems()[i];
-  if (it) openFile(it);
-}
-
-function rowMenu(i) {
-  const it = rowItems()[i];
-  if (!it) return;
-  const inFolder = !!it.treeUri && !!it.docId;
+  const starred = isStarred(it.uri);
+  const inFolder = !!(it.treeUri && it.docId);
   openSheet({
     title: baseName(it.name),
-    desc: inFolder ? '在已连接的文件夹里' : '通过「打开」进来的文件',
+    desc: inFolder ? (it.parentId ? '在当前文件夹里' : '在已连接的文件夹里') : '通过「打开」进来的文件',
     body: `<div class="menu">
       <button data-act="open">${ICON.edit}<b>打开</b></button>
-      ${inFolder ? `<button data-act="rename"><svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M14 6l4 4"/></svg><b>重命名</b></button>` : ''}
-      <button data-act="html"><svg viewBox="0 0 24 24"><path d="M14 3H7a1.6 1.6 0 00-1.6 1.6v14.8A1.6 1.6 0 007 21h10a1.6 1.6 0 001.6-1.6V7.6z"/><path d="M14 3v4.6h4.6"/></svg><b>导出 HTML</b></button>
-      ${inFolder ? `<button class="danger" data-act="del"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg><b>删除</b></button>` : ''}
+      <button data-act="star">${ICON.star}<b>${starred ? '取消收藏' : '收藏'}</b>${starred ? '<span class="tail">已收藏</span>' : ''}</button>
+      ${inFolder ? `<button data-act="copy">${ICON.copy}<b>创建副本</b><span class="tail">逐字节复制</span></button>` : ''}
+      ${inFolder ? `<button data-act="move">${ICON.move}<b>移动到…</b></button>` : ''}
+      ${inFolder ? `<button data-act="rename">${ICON.edit}<b>重命名</b></button>` : ''}
+      <button data-act="html">${ICON.file}<b>导出 HTML</b></button>
+      <button data-act="share">${ICON.share}<b>系统分享</b></button>
+      ${inFolder ? `<button class="danger" data-act="del">${ICON.close}<b>删除</b></button>` : ''}
     </div>`,
     actions: {
-      open: () => { closeSheet(); openFile(it); },
+      open: () => { closeSheet(); openFile(it, {}); },
+      star: () => { closeSheet(); toggleStar(it); },
+      copy: () => { closeSheet(); CP_DIR = null; CP_ITEM = it; duplicateSheet(it); },
+      move: () => { closeSheet(); moveSheet(it); },
       rename: () => { closeSheet(); openRenameSheet(it, null); },
       html: () => { closeSheet(); exportItemHtml(it); },
+      share: () => { closeSheet(); shareItem(it); },
       del: () => { closeSheet(); confirmDelete(it); }
     }
   });
+}
+
+async function shareItem(it) {
+  if (!hasNative()) { toast('浏览器里分享不了'); return; }
+  try {
+    const r = await call('readFile', { uri: it.uri });
+    await call('shareFile', {
+      uri: it.uri, mime: 'text/markdown', title: baseName(it.name),
+      text: (r.text || '').slice(0, 2000)
+    });
+  } catch (e) { toast('分享失败：' + (e.message || e)); }
 }
 
 async function exportItemHtml(it) {
@@ -511,17 +270,23 @@ async function exportItemHtml(it) {
 }
 
 function confirmDelete(it) {
+  const isDir = !!it.isDir;
   openSheet({
-    title: '删除这篇笔记？',
-    desc: '文件会从手机里删掉，不进回收站。',
-    body: `<div class="field"><label>文件</label><div style="font-size:14px;color:var(--ink2);padding:4px 0">${esc(it.name)}</div></div>`,
+    title: isDir ? '删除这个文件夹？' : '删除这篇笔记？',
+    desc: isDir ? '文件夹里的所有内容都会被删掉，不进回收站。' : '文件会从手机里删掉，不进回收站。',
+    body: `<div class="field"><label>文件</label>
+      <div style="font-size:14px;color:var(--ink2);padding:4px 0">${esc(it.name)}</div></div>`,
     foot: `<button class="btn ghost" data-act="cancel">取消</button><button class="btn danger" data-act="do">删除</button>`,
     actions: {
       cancel: closeSheet,
       do: async () => {
         closeSheet();
         try {
-          await call('deleteDoc', { treeUri: it.treeUri, docId: it.docId });
+          await call('deleteDoc', { treeUri: it.treeUri || S.folder.uri, docId: it.docId });
+          if (E && E.uri === it.uri) { E = null; S.tab = null; }
+          S.tabs = S.tabs.filter(t => t.uri !== it.uri);
+          S.stars = S.stars.filter(t => t.uri !== it.uri);
+          save();
           await refreshFolder(true);
           toast('已删除');
         } catch (e) { toast('删不掉：' + (e.message || e)); }
@@ -531,11 +296,12 @@ function confirmDelete(it) {
 }
 
 function openRenameSheet(it, cb) {
+  const isDir = !!it.isDir;
   openSheet({
-    title: '重命名',
-    body: `<div class="field"><label>文件名</label>
-      <input id="rnInput" value="${esc(baseName(it.name))}" autocapitalize="off" autocomplete="off"></div>
-      <div style="font-size:12px;color:var(--ink2);margin-top:-6px">不用写 .md，会自动补上</div>`,
+    title: isDir ? '重命名文件夹' : '重命名',
+    body: `<div class="field"><label>${isDir ? '文件夹名' : '文件名'}</label>
+      <input id="rnInput" value="${esc(isDir ? it.name : baseName(it.name))}" autocapitalize="off" autocomplete="off"></div>
+      ${isDir ? '' : '<div style="font-size:12px;color:var(--ink2);margin-top:-6px">不用写 .md，会自动补上</div>'}`,
     foot: `<button class="btn ghost" data-act="cancel">取消</button><button class="btn pri" data-act="ok">改名</button>`,
     onMount: () => {
       const i = document.getElementById('rnInput');
@@ -546,11 +312,22 @@ function openRenameSheet(it, cb) {
       ok: async () => {
         const v = safeName(document.getElementById('rnInput').value);
         if (!v) { toast('名字不能空'); return; }
-        const nm = isMd(v) ? v : v + '.md';
+        const nm = isDir ? v : (isMd(v) ? v : v + '.md');
         closeSheet();
         try {
-          const r = await call('renameDoc', { treeUri: it.treeUri, docId: it.docId, name: nm });
+          const r = await call('renameDoc', {
+            treeUri: it.treeUri || S.folder.uri, docId: it.docId, name: nm
+          });
           if (!r.ok) { toast('系统不允许改名'); return; }
+          if (E && E.uri === it.uri) {
+            E.name = r.name || nm;
+            E.uri = r.uri || E.uri;
+            syncTab(E);
+            renderEditorHead();
+            renderTabs();
+          }
+          const st = S.stars.find(x => x.docId === it.docId);
+          if (st) st.name = r.name || nm;
           await refreshFolder(true);
           toast('已改名');
           if (cb) cb(nm);
@@ -560,35 +337,156 @@ function openRenameSheet(it, cb) {
   });
 }
 
-function folderMenu() {
-  if (!S.folder) { chooseFolder(); return; }
+/* ================= 复制 / 移动 ================= */
+let CP_DIR = null;
+
+function duplicateSheet(it) {
+  const def = copyDefaultName(it.name);
+  const dirLabel = CP_DIR ? CP_DIR.name : '同目录';
   openSheet({
-    title: S.folder.name,
-    desc: S.files.length + ' 个文件',
-    body: `<div class="menu">
-      <button data-act="refresh">${ICON.folder}<b>刷新列表</b></button>
-      <button data-act="change">${ICON.folder}<b>换一个文件夹</b></button>
-      <button data-act="open">${ICON.file}<b>打开单个文件</b><span class="tail">不在此文件夹</span></button>
-      <button class="danger" data-act="off">${ICON.close}<b>断开这个文件夹</b><small>笔记不会被删，只是不再显示</small></button>
-    </div>`,
+    title: '创建副本',
+    desc: '逐字节复制，格式一个字符都不动',
+    body: `<div class="field"><label>副本文件名</label>
+        <input id="cpName" value="${esc(def)}" autocapitalize="off" autocomplete="off"></div>
+      <div class="pickrow" onclick="chooseTargetDir('cp')">
+        <span>位置</span><b>${esc(dirLabel)}</b><i>${ICON.chev}</i>
+      </div>
+      <label class="switch"><input type="checkbox" id="cpOpen" checked><span>创建后打开副本</span></label>
+      <p class="hint">名字重复会自动加 (2)(3)，不会覆盖任何文件。副本不带原文件的版本历史。</p>
+      ${CP_DIR ? '<p class="hint warnline">副本放到别的文件夹后，正文里相对路径的图片可能显示不出来。</p>' : '<p class="hint">同目录复制时，相对路径的图片照常显示。</p>'}`,
+    foot: `<button class="btn ghost" data-act="cancel">取消</button><button class="btn pri" data-act="ok">创建副本</button>`,
+    onMount: () => {
+      const i = document.getElementById('cpName');
+      if (i) { i.focus(); i.setSelectionRange(0, baseName(def).length); }
+    },
     actions: {
-      refresh: async () => { closeSheet(); await refreshFolder(); toast('已刷新'); },
-      change: () => { closeSheet(); chooseFolder(); },
-      open: () => { closeSheet(); chooseFile(); },
-      off: () => {
+      cancel: () => { CP_DIR = null; closeSheet(); },
+      ok: async () => {
+        const nm = document.getElementById('cpName').value;
+        const openAfter = document.getElementById('cpOpen').checked;
+        const target = CP_DIR ? CP_DIR.docId : null;
         closeSheet();
-        S.folder = null; S.files = []; save(); renderHome(); toast('已断开');
+        CP_DIR = null;
+        await duplicateDoc(it, nm, target, openAfter);
       }
     }
   });
 }
 
+let PICK_MODE = null;
+
+function chooseTargetDir(mode) {
+  PICK_MODE = mode;
+  PICK.stack = [];
+  PICK.docId = null;
+  PICK.name = S.folder ? S.folder.name : '根目录';
+  closeSheet();
+  setTimeout(() => renderPickDir(), 60);
+}
+
+let PICK = { stack: [], docId: null, name: '' };
+
+async function renderPickDir() {
+  if (!S.folder) { toast('先连一个文件夹'); return; }
+  let entries = [];
+  try {
+    const r = await call('listDir', { treeUri: S.folder.uri, dirDocId: PICK.docId });
+    entries = (r.files || []).filter(f => f.isDir && f.name !== 'assets' && f.name !== '_attachments');
+  } catch (e) {
+    toast('读不到目录：' + (e.message || e));
+    return;
+  }
+  const body = `<div class="dirnow">
+      <div class="dn">${ICON.folder}<b>${esc(PICK.name)}</b></div>
+      <div class="dnsub">就放这里，或者进去选个子文件夹</div>
+    </div>
+    <div class="menu">
+      ${entries.length ? entries.map((f, i) => `<button data-act="in" data-i="${i}">
+        ${ICON.folder}<b>${esc(f.name)}</b><span class="tail">${ICON.chev}</span></button>`).join('')
+      : '<div class="none">这里没有子文件夹</div>'}
+    </div>`;
+  openSheet({
+    title: PICK_MODE === 'move' ? '移动到' : '副本放到',
+    desc: PICK.name,
+    body,
+    foot: `<button class="btn ghost" data-act="c">取消</button>
+      <button class="btn pri" data-act="here">就选这里</button>`,
+    actions: {
+      c: () => { closeSheet(); PICK_MODE = null; },
+      here: () => {
+        const chosen = { docId: PICK.docId, name: PICK.name };
+        const mode = PICK_MODE;
+        PICK_MODE = null;
+        closeSheet();
+        if (mode === 'move') runMove(chosen);
+        else { CP_DIR = chosen; setTimeout(() => duplicateSheet(CP_ITEM), 60); }
+      },
+      in: el => {
+        const f = entries[+el.getAttribute('data-i')];
+        PICK.stack.push({ docId: PICK.docId, name: PICK.name });
+        PICK.docId = f.docId;
+        PICK.name = f.name;
+        renderPickDir();
+      }
+    }
+  });
+}
+
+let CP_ITEM = null;
+let MOVE_ITEM = null;
+
+function moveSheet(it) {
+  if (!S.folder) { toast('先连一个文件夹'); return; }
+  MOVE_ITEM = it;
+  PICK_MODE = 'move';
+  PICK.stack = [];
+  PICK.docId = (S.dir ? S.dir.docId : (S.folder.docId || null));
+  PICK.name = inSubDir() ? S.dir.name : (S.folder ? S.folder.name : '根目录');
+  renderPickDir();
+}
+
+async function runMove(target) {
+  if (!MOVE_ITEM) return;
+  const it = MOVE_ITEM;
+  let txt = '';
+  try {
+    if (E && E.uri === it.uri) txt = E.text;
+    else {
+      const r = await call('readFile', { uri: it.uri });
+      txt = r.text || '';
+    }
+  } catch (e) { }
+  if (hasRelativeImage(txt)) {
+    openSheet({
+      title: '这篇引用了本地图片',
+      desc: '移动后相对路径可能失效。',
+      body: `<div style="font-size:13.5px;line-height:1.75;color:var(--ink2);padding:2px 0 8px">
+        正文里有 <code>assets/…</code> 这类相对路径的图片。移到别的文件夹后，这些图片可能显示不出来。
+        要连图片一起搬，建议在系统的文件管理里整个文件夹移动。
+      </div>`,
+      foot: `<button class="btn ghost" data-act="c">先不动</button><button class="btn pri" data-act="go">还是移动</button>`,
+      actions: {
+        c: () => { closeSheet(); MOVE_ITEM = null; },
+        go: async () => {
+          closeSheet();
+          MOVE_ITEM = null;
+          await moveDoc(it, target.docId);
+        }
+      }
+    });
+    return;
+  }
+  MOVE_ITEM = null;
+  await moveDoc(it, target.docId);
+}
+
+/* ================= 新建 / 文件夹 ================= */
 function newDocSheet() {
   const d = new Date();
   const def = '未命名 ' + (d.getMonth() + 1) + '-' + d.getDate();
   openSheet({
     title: '新建一篇',
-    desc: S.folder ? '会存到「' + S.folder.name + '」里' : '还没有连文件夹，保存时会让你选位置',
+    desc: S.folder ? '会存到「' + (inSubDir() ? S.dir.name : S.folder.name) + '」里' : '还没有连文件夹，保存时会让你选位置',
     body: `<div class="field"><label>文件名</label>
       <input id="ndInput" value="${esc(def)}" autocapitalize="off" autocomplete="off"></div>`,
     foot: `<button class="btn ghost" data-act="cancel">取消</button><button class="btn pri" data-act="ok">新建</button>`,
@@ -604,26 +502,90 @@ function newDocSheet() {
   });
 }
 
+function newFolderSheet() {
+  openSheet({
+    title: '新建文件夹',
+    desc: S.folder ? '建在「' + (inSubDir() ? S.dir.name : S.folder.name) + '」里' : '先连一个文件夹',
+    body: `<div class="field"><label>文件夹名</label>
+      <input id="nfInput" value="新建文件夹" autocapitalize="off" autocomplete="off"></div>`,
+    foot: `<button class="btn ghost" data-act="cancel">取消</button><button class="btn pri" data-act="ok">新建</button>`,
+    onMount: () => { const i = document.getElementById('nfInput'); if (i) { i.focus(); i.select(); } },
+    actions: {
+      cancel: closeSheet,
+      ok: () => {
+        const v = document.getElementById('nfInput').value;
+        closeSheet();
+        createFolderIn(null, v);
+      }
+    }
+  });
+}
+
+/* ================= 文件夹菜单 ================= */
+function folderMenu() {
+  if (!S.folder) { chooseFolder(); return; }
+  openSheet({
+    title: S.folder.name,
+    desc: S.entries.filter(x => !x.isDir).length + ' 篇 · ' + S.entries.filter(x => x.isDir).length + ' 个文件夹',
+    body: `<div class="menu">
+      <button data-act="refresh">${ICON.folder}<b>刷新列表</b></button>
+      <button data-act="folder">${ICON.folderPlus}<b>新建文件夹</b></button>
+      <button data-act="change">${ICON.folder}<b>换一个文件夹</b></button>
+      <button data-act="open">${ICON.file}<b>打开单个文件</b><span class="tail">不在此文件夹</span></button>
+      <button class="danger" data-act="off">${ICON.close}<b>断开这个文件夹</b><small>笔记不会被删，只是不再显示</small></button>
+    </div>`,
+    actions: {
+      refresh: async () => { closeSheet(); await refreshFolder(); toast('已刷新'); },
+      folder: () => { closeSheet(); newFolderSheet(); },
+      change: () => { closeSheet(); chooseFolder(); },
+      open: () => { closeSheet(); chooseFile(); },
+      off: () => {
+        closeSheet();
+        S.folder = null; S.entries = []; S.dir = null; save(); renderHome(); toast('已断开');
+      }
+    }
+  });
+}
+
 /* ================= 编辑器菜单 ================= */
 function openEditorMenu() {
   if (!E) return;
+  const canCopy = !!(E.treeUri && E.docId && S.folder);
   openSheet({
     title: baseName(E.name),
     desc: E.uri ? (E.treeUri ? '在当前文件夹里' : '单独打开的文件') : '还没保存过',
     body: `<div class="menu">
+      <button data-act="outline">${ICON.toc}<b>大纲</b></button>
+      <button data-act="save">${ICON.save}<b>立即保存</b><span class="tail">${E.dirty ? '有改动' : '已是最新'}</span></button>
+      <button data-act="history">${ICON.history}<b>版本历史</b><span class="tail">最近 20 个</span></button>
+      ${canCopy ? `<button data-act="copy">${ICON.copy}<b>另存为副本</b><span class="tail">逐字节复制</span></button>` : ''}
+      ${canCopy ? `<button data-act="move">${ICON.move}<b>移动到…</b></button>` : ''}
       <button data-act="rename">${ICON.edit}<b>重命名</b></button>
-      <button data-act="saveas">${ICON.save}<b>另存为</b><span class="tail">存一份副本</span></button>
       <button data-act="html">${ICON.file}<b>导出 HTML</b></button>
-      <button data-act="pdf"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-5h16v5h-2"/><rect x="6" y="14" width="12" height="7"/></svg><b>导出 PDF</b><small>走系统打印，选「另存为 PDF」</small></button>
+      <button data-act="pdf">${ICON.file}<b>导出 PDF</b><small>走系统打印，选「另存为 PDF」</small></button>
+      <button data-act="copyhtml">${ICON.code}<b>复制为富文本</b><small>粘到微信/邮件保留格式</small></button>
+      <button data-act="share">${ICON.share}<b>系统分享</b></button>
+      <button data-act="rich">${ICON.code}<b>语法高亮</b><span class="tail">${S.rich ? '开' : '关'}</span></button>
+      <button data-act="gutter">${ICON.toc}<b>行号</b><span class="tail">${S.gutter ? '开' : '关'}</span></button>
+      <button data-act="width">${ICON.width}<b>行宽</b><span class="tail">${S.width === 'narrow' ? '窄' : S.width === 'wide' ? '宽' : '中'}</span></button>
       <button data-act="size">${ICON.edit}<b>字号</b><span class="tail">${S.size === 's' ? '小' : S.size === 'l' ? '大' : '中'}</span></button>
       <button data-act="theme">${resolveDark() ? ICON.moon : ICON.sun}<b>主题</b><span class="tail">${S.theme === 'auto' ? '跟随系统' : S.theme === 'dark' ? '深色' : '浅色'}</span></button>
       ${E.treeUri && E.docId ? `<button class="danger" data-act="del">${ICON.close}<b>删除这篇</b></button>` : ''}
     </div>`,
     actions: {
+      outline: () => { closeSheet(); openOutline(); },
+      save: async () => { closeSheet(); await saveNow(); },
+      history: () => { closeSheet(); openHistory(); },
+      copy: () => { closeSheet(); CP_DIR = null; CP_ITEM = { uri: E.uri, name: E.name, treeUri: E.treeUri, docId: E.docId, parentId: E.parentId }; duplicateSheet(CP_ITEM); },
+      move: () => { closeSheet(); moveSheet({ uri: E.uri, name: E.name, treeUri: E.treeUri, docId: E.docId, parentId: E.parentId }); },
       rename: () => { closeSheet(); openRename(); },
-      saveas: async () => { closeSheet(); await saveAsDialog(); },
       html: () => { closeSheet(); exportHtml(); },
       pdf: () => { closeSheet(); exportPdf(); },
+      copyhtml: () => { closeSheet(); copyAsHtml(); },
+      share: () => { closeSheet(); shareCurrent(); },
+      rich: () => { S.rich = !S.rich; save(); closeSheet(); refreshEditor(); toast(S.rich ? '语法高亮已开' : '语法高亮已关'); },
+      gutter: () => { S.gutter = !S.gutter; save(); closeSheet(); refreshEditor(); toast(S.gutter ? '行号已开' : '行号已关'); },
+      width: () => { closeSheet(); openWidthSheet(); },
       size: () => { closeSheet(); openSizeSheet(); },
       theme: () => { closeSheet(); openThemeSheet(); },
       del: () => {
@@ -661,8 +623,9 @@ function openRename() {
     });
     return;
   }
-  openRenameSheet({ uri: E.uri, name: E.name, treeUri: E.treeUri, docId: E.docId }, nm => {
+  openRenameSheet({ uri: E.uri, name: E.name, treeUri: E.treeUri, docId: E.docId }, () => {
     renderEditorHead();
+    renderTabs();
   });
 }
 
@@ -675,7 +638,26 @@ function openSizeSheet() {
       <button data-act="s" data-v="l"><b>大</b><span class="tail">17.5</span></button>
     </div>`,
     actions: {
-      s: el => { S.size = el.getAttribute('data-v'); save(); applyTheme(); closeSheet(); }
+      s: el => {
+        S.size = el.getAttribute('data-v'); save(); applyTheme(); closeSheet();
+        if (E) { const ta = document.getElementById('ta'); if (ta) ta.style.fontSize = fontSizePx() + 'px'; highlightAll(); syncScroll(); }
+        if (E && E.mode !== 'edit') renderPreview();
+      }
+    }
+  });
+}
+
+function openWidthSheet() {
+  openSheet({
+    title: '行宽',
+    desc: '手机上主要是左右留白多少',
+    body: `<div class="menu">
+      <button data-act="w" data-v="narrow"><b>窄</b><span class="tail">两边留白多</span></button>
+      <button data-act="w" data-v="normal"><b>中</b><span class="tail">默认</span></button>
+      <button data-act="w" data-v="wide"><b>宽</b><span class="tail">一行放更多字</span></button>
+    </div>`,
+    actions: {
+      w: el => { S.width = el.getAttribute('data-v'); save(); applyTheme(); closeSheet(); if (E) { highlightAll(); syncScroll(); } }
     }
   });
 }
@@ -689,7 +671,10 @@ function openThemeSheet() {
       <button data-act="t" data-v="dark"><b>深色</b></button>
     </div>`,
     actions: {
-      t: el => { S.theme = el.getAttribute('data-v'); save(); applyTheme(); closeSheet(); if (VIEW === 'editor' && E && E.mode === 'view') renderPreview(); }
+      t: el => {
+        S.theme = el.getAttribute('data-v'); save(); applyTheme(); closeSheet();
+        if (E && E.mode !== 'edit') renderPreview();
+      }
     }
   });
 }
@@ -698,15 +683,25 @@ function openHomeMenu() {
   openSheet({
     title: '设置',
     body: `<div class="menu">
+      <button data-act="search">${ICON.search}<b>搜索文件夹内容</b><small>在已连接文件夹里全文搜索</small></button>
+      ${S.folder ? `<button data-act="foldermenu">${ICON.folder}<b>文件夹</b><span class="tail">${esc(S.folder.name)}</span></button>` : ''}
       <button data-act="theme">${resolveDark() ? ICON.moon : ICON.sun}<b>主题</b><span class="tail">${S.theme === 'auto' ? '跟随系统' : S.theme === 'dark' ? '深色' : '浅色'}</span></button>
       <button data-act="size">${ICON.edit}<b>正文字号</b><span class="tail">${S.size === 's' ? '小' : S.size === 'l' ? '大' : '中'}</span></button>
+      <button data-act="width">${ICON.width}<b>行宽</b><span class="tail">${S.width === 'narrow' ? '窄' : S.width === 'wide' ? '宽' : '中'}</span></button>
+      <button data-act="rich">${ICON.code}<b>语法高亮</b><span class="tail">${S.rich ? '开' : '关'}</span></button>
+      <button data-act="gutter">${ICON.toc}<b>行号</b><span class="tail">${S.gutter ? '开' : '关'}</span></button>
       <button data-act="sort">${ICON.toc}<b>排序</b><span class="tail">${S.sort === 'name' ? '按文件名' : '按修改时间'}</span></button>
       <button data-act="open">${ICON.file}<b>打开单个文件</b></button>
-      <button data-act="about">${ICON.empty}<b>关于</b><span class="tail">v1.0</span></button>
+      <button data-act="about">${ICON.empty}<b>关于</b><span class="tail">v1.1</span></button>
     </div>`,
     actions: {
+      search: () => { closeSheet(); openSearchSheet(); },
+      foldermenu: () => { closeSheet(); folderMenu(); },
       theme: () => { closeSheet(); openThemeSheet(); },
       size: () => { closeSheet(); openSizeSheet(); },
+      width: () => { closeSheet(); openWidthSheet(); },
+      rich: () => { S.rich = !S.rich; save(); closeSheet(); renderHome(); toast(S.rich ? '语法高亮已开' : '语法高亮已关'); },
+      gutter: () => { S.gutter = !S.gutter; save(); closeSheet(); renderHome(); toast(S.gutter ? '行号已开' : '行号已关'); },
       sort: () => { S.sort = S.sort === 'name' ? 'mtime' : 'name'; save(); closeSheet(); renderHome(); },
       open: () => { closeSheet(); chooseFile(); },
       about: () => { closeSheet(); openAbout(); }
@@ -714,15 +709,149 @@ function openHomeMenu() {
   });
 }
 
+/* ================= 版本历史 ================= */
+async function openHistory() {
+  if (!E || !E.uri) { toast('先保存一次，才有历史'); return; }
+  const items = await listSnapshots();
+  const body = items.length
+    ? `<div class="hist">${items.map(s => `<button class="hrow" data-act="one" data-id="${s.id}">
+         <b>${fmtFull(s.at)}</b><span>${fmtSize(s.size)} · ${fmtRel(s.at)}</span>${ICON.chev}</button>`).join('')}</div>`
+    : `<div class="toc"><div class="none">还没有快照。保存几次之后，这里会自动留下最近 20 个版本。</div></div>`;
+  openSheet({
+    title: '版本历史',
+    desc: items.length ? '每次保存后留一份，最多 20 个、合计 2MB' : '',
+    body,
+    foot: items.length ? `<button class="btn ghost" data-act="clear">清空历史</button><button class="btn pri" data-act="c">关闭</button>` : `<button class="btn pri" data-act="c">关闭</button>`,
+    actions: {
+      c: closeSheet,
+      clear: async () => {
+        closeSheet();
+        try { await call('snapshotClear', { key: snapKey() }); toast('历史已清空'); } catch (e) { }
+      },
+      one: async el => {
+        const id = el.getAttribute('data-id');
+        closeSheet();
+        setTimeout(() => previewSnapshot(id), 80);
+      }
+    }
+  });
+}
+
+async function previewSnapshot(id) {
+  try {
+    const r = await call('snapshotRead', { key: snapKey(), id });
+    openSheet({
+      title: '这一版',
+      desc: fmtFull(r.at) + ' · ' + fmtSize((r.text || '').length),
+      body: `<pre class="snap">${esc((r.text || '').slice(0, 4000))}${(r.text || '').length > 4000 ? '\n\n…后面还有 ' + ((r.text || '').length - 4000) + ' 字' : ''}</pre>`,
+      foot: `<button class="btn ghost" data-act="c">返回</button><button class="btn pri" data-act="r">恢复这一版</button>`,
+      actions: {
+        c: () => { closeSheet(); setTimeout(openHistory, 60); },
+        r: () => {
+          closeSheet();
+          if (!E) return;
+          undoCommit();
+          E.text = r.text || '';
+          E.dirty = true;
+          refreshEditor();
+          undoPush(true);
+          toast('已放回编辑区，确认后点保存', 3200);
+        }
+      }
+    });
+  } catch (e) {
+    toast('读不出来：' + (e.message || e));
+  }
+}
+
+/* ================= 插图 ================= */
+function openImageSheet() {
+  openSheet({
+    title: '插入图片',
+    desc: hasAssetsTarget() ? '会存到同目录的 assets/ 里' : '需要先把这篇放进一个文件夹',
+    body: `<div class="menu">
+      <button data-act="pick">${ICON.image}<b>从相册选一张</b><small>复制进 assets/，插入相对路径</small></button>
+      <button data-act="paste">${ICON.copy}<b>用剪贴板</b><small>在正文里长按，选「粘贴」即可</small></button>
+    </div>
+    <p class="hint">图片按 assets/img-日期-时间.png 命名，和 md 放在一起。整个文件夹拷到电脑上，图片路径照样能用。</p>`,
+    actions: {
+      pick: () => { closeSheet(); pickImageForDoc(); },
+      paste: () => { closeSheet(); const ta = document.getElementById('ta'); if (ta) { ta.focus(); toast('在光标处长按，选「粘贴」', 2600); } }
+    }
+  });
+}
+
+/* ================= 目录内搜索 ================= */
+let SEARCH_SEQ = 0;
+
+function openSearchSheet() {
+  const hasFolder = !!S.folder;
+  openSheet({
+    title: '搜索',
+    desc: hasFolder ? '在当前文件夹里全文搜索' : '连一个文件夹才能搜目录',
+    body: `<div class="field" style="margin-top:4px">
+        <input id="fsInput" placeholder="输入关键词" autocapitalize="off" autocomplete="off">
+      </div>
+      <div id="fsResult" class="fsr"><div class="none">输入后自动搜，最多列 40 篇</div></div>`,
+    foot: `<button class="btn ghost" data-act="c">关闭</button>`,
+    onMount: () => {
+      const i = document.getElementById('fsInput');
+      if (!i) return;
+      i.focus();
+      let t = null;
+      i.addEventListener('input', () => {
+        clearTimeout(t);
+        const q = i.value.trim();
+        t = setTimeout(() => runFolderSearch(q), 380);
+      });
+    },
+    actions: { c: closeSheet }
+  });
+}
+
+async function runFolderSearch(q) {
+  const box = document.getElementById('fsResult');
+  if (!box) return;
+  if (!q) { box.innerHTML = '<div class="none">输入后自动搜，最多列 40 篇</div>'; return; }
+  if (!S.folder) { box.innerHTML = '<div class="none">还没连文件夹</div>'; return; }
+  const seq = ++SEARCH_SEQ;
+  box.innerHTML = '<div class="none">正在搜…</div>';
+  const res = await searchFolderAll(q);
+  if (seq !== SEARCH_SEQ || !document.getElementById('fsResult')) return;
+  if (!res.length) { box.innerHTML = '<div class="none">没找到「' + esc(q) + '」</div>'; return; }
+  box.innerHTML = res.map((r, i) => `<div class="srow" data-act="go" data-i="${i}">
+      <div class="sname">${esc(baseName(r.name))}<span>${r.hits.length} 处</span></div>
+      ${r.hits.slice(0, 2).map(h => `<div class="shit"><i>${h.line}</i>${esc(h.text)}</div>`).join('')}
+    </div>`).join('');
+  const acts = {
+    go: async el => {
+      const r = res[+el.getAttribute('data-i')];
+      closeSheet();
+      await openFile({ uri: r.uri, name: r.name, treeUri: r.treeUri, docId: r.docId, parentId: r.parentId });
+      const line = (r.hits[0] && r.hits[0].line ? r.hits[0].line - 1 : 0);
+      setTimeout(() => gotoLine(line), 260);
+      setTimeout(() => openFind(), 420);
+      setTimeout(() => {
+        const fi = document.getElementById('findInput');
+        if (fi) { fi.value = q; findScan(q); }
+      }, 520);
+    }
+  };
+  // 结果行复用 sheet 的 data-act 机制
+  SHEET_ACTIONS.go = acts.go;
+}
+
+/* ================= 关于 ================= */
 function openAbout() {
   openSheet({
     title: 'Markdown 笔记',
-    desc: 'v1.0 · 纯离线',
+    desc: 'v1.1 · 纯离线',
     body: `<div style="font-size:13.5px;line-height:1.75;color:var(--ink2);padding:4px 0 10px">
       <p style="margin:0 0 10px">手机上写 md 的小工具。文件存在你自己的文件夹里，App 不联网、不上传、不收集任何东西。</p>
-      <p style="margin:0 0 10px"><b style="color:var(--ink)">支持</b>：标题、粗斜体、删除线、代码块、引用、列表、任务清单、表格、链接、图片、分割线。</p>
-      <p style="margin:0 0 10px"><b style="color:var(--ink)">导出</b>：HTML 直接存文件；PDF 走系统打印，在面板里选「另存为 PDF」。</p>
-      <p style="margin:0"><b style="color:var(--ink)">注意</b>：预览里的图片只能显示网络地址；本地相对路径的图片，安卓 WebView 读不到文件，会显示成空白。</p>
+      <p style="margin:0 0 10px"><b style="color:var(--ink)">编辑</b>：高亮、行号、当前行、撤销重做、查找替换、三档视图（编辑/分屏/预览）。</p>
+      <p style="margin:0 0 10px"><b style="color:var(--ink)">文件</b>：目录树、新建、改名、删除、移动、副本、收藏、多标签。</p>
+      <p style="margin:0 0 10px"><b style="color:var(--ink)">兜底</b>：草稿恢复、每次保存前的上一版备份、最近 20 个版本快照。</p>
+      <p style="margin:0"><b style="color:var(--ink)">注意</b>：预览里的本地图片受安卓 WebView 限制，可能显示成空白；导出 HTML 后在电脑上打开就正常了。</p>
     </div>`,
     foot: `<button class="btn pri" data-act="ok">知道了</button>`,
     actions: { ok: closeSheet }

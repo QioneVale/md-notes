@@ -1,25 +1,33 @@
 /* ============================================================
    状态 / 存储 / 原生文件封装
    ============================================================ */
-const KEY = 'mdnotes.v1';
-const DKEY = 'mdnotes.draft';
-const VERSION = 1;
+const KEY = 'mdnotes.v2';
+const DKEY = 'mdnotes.draft.v2';
+const VERSION = 2;
 
 const DEFAULT_STATE = {
   v: VERSION,
-  folder: null,        // {uri,name} 已授权的文件夹
-  files: [],           // 当前文件夹里的文件
-  recent: [],          // [{uri,name,mtime}] 单独打开过的文件
+  folder: null,        // {uri,name,docId}
+  dir: null,           // {docId,name,stack:[{docId,name}]} 当前浏览的子目录
+  entries: [],         // 当前目录条目（文件 + 子文件夹）
+  recent: [],          // [{uri,name,treeUri,docId,mtime}]
+  stars: [],           // 收藏
+  tabs: [],            // 打开中的标签
+  tab: null,           // 当前标签 uri
   theme: 'auto',       // auto | light | dark
   size: 'm',           // s | m | l
-  last: null,          // 上次编辑的文件
-  sort: 'mtime'        // mtime | name
+  width: 'normal',     // narrow | normal | wide
+  rich: true,          // 语法高亮
+  gutter: true,        // 行号
+  split: 'edit',       // edit | split | view 上次用的模式
+  sort: 'mtime',       // mtime | name
+  last: null
 };
 
 let S = JSON.parse(JSON.stringify(DEFAULT_STATE));
 let E = null;          // 当前编辑的文件
 let VIEW = 'home';
-let WIPE_TIMER = null;
+let DRAFT_TIMER = null;
 
 /* ---------------- 存储 ---------------- */
 function load() {
@@ -28,34 +36,61 @@ function load() {
     if (raw) {
       const o = JSON.parse(raw);
       S = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), o || {});
-      if (!Array.isArray(S.files)) S.files = [];
-      if (!Array.isArray(S.recent)) S.recent = [];
+      ['entries', 'recent', 'stars', 'tabs'].forEach(k => { if (!Array.isArray(S[k])) S[k] = []; });
+      if (S.tabs.length && !S.tabs.some(t => t.uri === S.tab)) S.tab = S.tabs[0].uri;
+      if (!S.tabs.length) S.tab = null;
     }
   } catch (e) { console.warn('load fail', e); }
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { }
 }
-function saveDraft() {
+
+/* 草稿：按 uri 存，最多 3 份，单份不超过 400KB */
+function saveDraftsSoon() {
+  clearTimeout(DRAFT_TIMER);
+  DRAFT_TIMER = setTimeout(saveDraftsNow, 400);
+}
+function saveDraftsNow() {
   try {
-    if (E && E.dirty && E.text != null) {
-      localStorage.setItem(DKEY, JSON.stringify({ uri: E.uri, name: E.name, text: E.text, at: Date.now() }));
-    } else if (!E || !E.dirty) {
-      localStorage.removeItem(DKEY);
+    const raw = localStorage.getItem(DKEY);
+    let items = [];
+    if (raw) { try { items = JSON.parse(raw).items || []; } catch (e) { items = []; } }
+    const key = E ? (E.uri || 'new:' + E._sig) : null;
+    items = items.filter(x => x.key !== key);
+    if (E && E.dirty && E.text != null && E.text.length < 400000) {
+      items.unshift({ key, uri: E.uri || '', name: E.name, text: E.text, at: Date.now() });
     }
+    items = items.slice(0, 3);
+    localStorage.setItem(DKEY, JSON.stringify({ items }));
   } catch (e) { }
 }
 function readDraft(uri) {
   try {
     const raw = localStorage.getItem(DKEY);
     if (!raw) return null;
-    const d = JSON.parse(raw);
-    if (!d || (uri && d.uri && d.uri !== uri)) return null;
+    const items = JSON.parse(raw).items || [];
+    const d = items.find(x => x.key === (uri || ''));
+    if (!d) return null;
     if (Date.now() - d.at > 1000 * 60 * 60 * 24 * 7) return null;
     return d;
   } catch (e) { return null; }
 }
-function clearDraft() { try { localStorage.removeItem(DKEY); } catch (e) { } }
+function dropDraft(uri) {
+  try {
+    const raw = localStorage.getItem(DKEY);
+    if (!raw) return;
+    const items = (JSON.parse(raw).items || []).filter(x => x.key !== (uri || ''));
+    localStorage.setItem(DKEY, JSON.stringify({ items }));
+  } catch (e) { }
+}
+function pendingDrafts() {
+  try {
+    const raw = localStorage.getItem(DKEY);
+    if (!raw) return [];
+    return (JSON.parse(raw).items || []).filter(d => Date.now() - d.at < 1000 * 60 * 60 * 24 * 7);
+  } catch (e) { return []; }
+}
 
 /* ---------------- 原生桥 ---------------- */
 function P() {
@@ -65,9 +100,7 @@ function hasNative() { return !!P(); }
 
 function call(method, args) {
   const p = P();
-  if (!p || typeof p[method] !== 'function') {
-    return Promise.reject(new Error('NOT_NATIVE'));
-  }
+  if (!p || typeof p[method] !== 'function') return Promise.reject(new Error('NOT_NATIVE'));
   return p[method](args || {});
 }
 
@@ -80,6 +113,8 @@ function toast(msg, ms) {
   const el = document.getElementById('toast');
   if (!el) return;
   el.textContent = msg;
+  const sh = document.getElementById('sheet');
+  el.classList.toggle('up', !!(sh && sh.classList.contains('on')));
   el.classList.add('on');
   clearTimeout(el._t);
   el._t = setTimeout(() => el.classList.remove('on'), ms || 2000);
@@ -112,6 +147,13 @@ function fmtClock(ms) {
   return p(t.getHours()) + ':' + p(t.getMinutes());
 }
 
+function fmtFull(ms) {
+  if (!ms) return '';
+  const t = new Date(ms);
+  const p = n => (n < 10 ? '0' + n : n);
+  return (t.getMonth() + 1) + '-' + p(t.getDate()) + ' ' + p(t.getHours()) + ':' + p(t.getMinutes());
+}
+
 function safeName(s) {
   return String(s || '').replace(/[\\/:*?"<>|\n\r\t]/g, '').trim();
 }
@@ -122,51 +164,70 @@ function baseName(n) {
 
 function isMd(n) { return /\.(md|markdown|mdown|txt|text)$/i.test(n || ''); }
 
-/* ---------------- 主题 ---------------- */
+function extOf(n) {
+  const m = String(n || '').match(/(\.[a-z0-9]+)$/i);
+  return m ? m[1] : '.md';
+}
+
+function nowName(base) {
+  const d = new Date();
+  const p = n => (n < 10 ? '0' + n : n);
+  return (base || '') + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate())
+    + '-' + p(d.getHours()) + p(d.getMinutes());
+}
+
+/* ---------------- 主题 / 版式 ---------------- */
 function resolveDark() {
-  if (E && E.mode === 'view') { /* 预览也跟随主题 */ }
   if (S.theme === 'dark') return true;
   if (S.theme === 'light') return false;
   return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-}
-
-function applyTheme() {
-  const dark = resolveDark();
-  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', dark ? '#131518' : '#faf8f4');
-  document.documentElement.style.setProperty('--fs', fontSizePx() + 'px');
-  const ta = document.getElementById('ta');
-  if (ta) ta.style.fontSize = fontSizePx() + 'px';
-  const pv = document.getElementById('preview');
-  if (pv) pv.style.fontSize = (fontSizePx() + 0.5) + 'px';
 }
 
 function fontSizePx() {
   return S.size === 's' ? 14 : S.size === 'l' ? 17.5 : 15.5;
 }
 
-/* ---------------- 文件操作 ---------------- */
-function sortFiles(list) {
+function padX() {
+  return S.width === 'narrow' ? 30 : S.width === 'wide' ? 10 : 16;
+}
+
+function applyTheme() {
+  const dark = resolveDark();
+  const root = document.documentElement;
+  root.setAttribute('data-theme', dark ? 'dark' : 'light');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', dark ? '#131518' : '#faf8f4');
+  root.style.setProperty('--fs', fontSizePx() + 'px');
+  root.style.setProperty('--edpad', padX() + 'px');
+  if (E) root.setAttribute('data-rich', S.rich ? '1' : '0');
+}
+
+/* ---------------- 目录 ---------------- */
+function sortEntries(list) {
   const a = list.slice();
-  if (S.sort === 'name') a.sort((x, y) => x.name.localeCompare(y.name, 'zh'));
-  else a.sort((x, y) => (y.mtime || 0) - (x.mtime || 0));
-  return a;
+  const dirs = a.filter(x => x.isDir);
+  const files = a.filter(x => !x.isDir);
+  files.sort((x, y) => S.sort === 'name'
+    ? String(x.name).localeCompare(String(y.name), 'zh')
+    : (y.mtime || 0) - (x.mtime || 0));
+  dirs.sort((x, y) => String(x.name).localeCompare(String(y.name), 'zh'));
+  return dirs.concat(files);
 }
 
 async function refreshFolder(silent) {
   if (!S.folder || !hasNative()) return;
+  const dirId = S.dir ? S.dir.docId : null;
   try {
-    const r = await call('listFolder', { uri: S.folder.uri });
-    S.files = (r.files || []).map(f => ({
-      uri: f.uri, docId: f.docId, name: f.name, size: f.size, mtime: f.mtime
+    const r = await call('listDir', { treeUri: S.folder.uri, dirDocId: dirId });
+    S.entries = (r.files || []).filter(f => !(f.isDir && /^(assets|_attachments)$/i.test(f.name))).map(f => ({
+      uri: f.uri, docId: f.docId, name: f.name, size: f.size,
+      mtime: f.mtime, isDir: !!f.isDir, parentId: dirId || (S.folder.docId || null)
     }));
     save();
     if (VIEW === 'home') renderHome();
   } catch (e) {
-    if (!silent) toast('文件夹打不开了，重新选一下');
-    S.folder = null;
-    S.files = [];
+    if (!silent) toast('这个文件夹打不开了，重新选一下');
+    S.folder = null; S.entries = []; S.dir = null;
     save();
     if (VIEW === 'home') renderHome();
   }
@@ -176,8 +237,9 @@ async function chooseFolder() {
   if (!hasNative()) { toast('浏览器里用不了文件夹，装到手机上再用'); return; }
   try {
     const r = await call('pickFolder');
-    S.folder = { uri: r.uri, name: r.name || '文件夹' };
-    S.files = [];
+    S.folder = { uri: r.uri, name: r.name || '文件夹', docId: r.docId || null };
+    S.dir = { docId: null, name: S.folder.name, stack: [] };
+    S.entries = [];
     save();
     await refreshFolder();
     toast('已连接「' + S.folder.name + '」');
@@ -186,6 +248,37 @@ async function chooseFolder() {
   }
 }
 
+async function enterDir(entry) {
+  if (!S.dir) S.dir = { docId: null, name: S.folder ? S.folder.name : '', stack: [] };
+  S.dir.stack = (S.dir.stack || []).concat([{ docId: S.dir.docId, name: S.dir.name }]);
+  S.dir.docId = entry.docId;
+  S.dir.name = entry.name;
+  save();
+  await refreshFolder();
+  scrollListTop();
+}
+
+async function upDir() {
+  if (!S.dir || !S.dir.stack || !S.dir.stack.length) return false;
+  const prev = S.dir.stack.pop();
+  S.dir.docId = prev.docId;
+  S.dir.name = prev.name;
+  save();
+  await refreshFolder();
+  scrollListTop();
+  return true;
+}
+
+function inSubDir() {
+  return !!(S.dir && S.dir.stack && S.dir.stack.length);
+}
+
+function scrollListTop() {
+  const lw = document.querySelector('.listwrap');
+  if (lw) lw.scrollTop = 0;
+}
+
+/* ---------------- 打开 / 标签 ---------------- */
 async function chooseFile() {
   if (!hasNative()) { toast('浏览器里打不开手机文件'); return; }
   try {
@@ -196,8 +289,19 @@ async function chooseFile() {
   }
 }
 
-async function openFile(item) {
+function tabFind(uri) { return S.tabs.find(t => t.uri === uri); }
+
+function syncTab(f) {
+  if (!f || !f.uri) return;
+  const t = tabFind(f.uri);
+  if (t) { t.name = f.name; t.treeUri = f.treeUri || null; t.docId = f.docId || null; }
+  if (S.tab === f.uri) { /* 保持 */ }
+  save();
+}
+
+async function openFile(item, opt) {
   if (!hasNative()) { toast('浏览器里打不开手机文件'); return; }
+  opt = opt || {};
   if (E && E.dirty) {
     if (!E.uri) {
       if (E.text.trim()) { const ok = await saveAsDialog(); if (!ok) return; }
@@ -213,35 +317,80 @@ async function openFile(item) {
       uri: it.uri,
       docId: it.docId || null,
       treeUri: it.treeUri || null,
+      parentId: it.parentId || (S.dir ? S.dir.docId : null),
       name: r.name || it.name || '未命名.md',
       text,
       dirty: false,
-      mode: it.mode === 'view' ? 'view' : 'edit',
+      mode: S.split || 'edit',
       savedAt: Date.now(),
+      mtime: r.mtime || 0,
       err: '',
       _sig: uid()
     };
-    // 有未保存的草稿就接上
     const d = readDraft(it.uri);
     if (d && d.text != null && d.text !== text) {
       E.text = d.text;
       E.dirty = true;
       toast('接上了上次没保存的修改', 2600);
     }
+
+    if (!S.tabs.some(t => t.uri === E.uri)) {
+      S.tabs.push({ uri: E.uri, name: E.name, treeUri: E.treeUri, docId: E.docId });
+    } else {
+      const t = tabFind(E.uri);
+      if (t) { t.name = E.name; t.treeUri = E.treeUri; t.docId = E.docId; }
+    }
+    S.tab = E.uri;
     S.last = { uri: E.uri, name: E.name, treeUri: E.treeUri, docId: E.docId };
     touchRecent(E);
     save();
+    UNDO_RESET();
     VIEW = 'editor';
     render();
     setTimeout(() => {
       const ta = document.getElementById('ta');
-      if (ta) { ta.scrollTop = 0; ta.setSelectionRange(0, 0); }
+      if (ta) {
+        ta.scrollTop = 0;
+        ta.setSelectionRange(0, 0);
+      }
       const pv = document.getElementById('preview');
       if (pv) pv.scrollTop = 0;
+      syncScroll();
+      updateCurrentLine();
+      updateStatusBar();
     }, 120);
   } catch (e) {
     toast('打不开：' + (e.message || e) + '（可能权限失效，重选文件）');
   }
+}
+
+async function switchTab(uri) {
+  if (!uri || uri === S.tab) return;
+  if (E && E.uri === uri) return;
+  if (E && E.dirty) await persist(true);
+  const t = tabFind(uri);
+  if (!t) return;
+  await openFile({ uri: t.uri, name: t.name, treeUri: t.treeUri, docId: t.docId }, { keep: true });
+}
+
+async function closeTab(uri) {
+  const i = S.tabs.findIndex(t => t.uri === uri);
+  if (i < 0) return;
+  if (E && E.uri === uri && E.dirty) {
+    const ok = await persist(true);
+    if (!ok) { toast('这篇还没存住，先选个保存位置', 3000); return; }
+  }
+  S.tabs.splice(i, 1);
+  save();
+  if (S.tab !== uri) { renderTabs(); return; }
+  if (!S.tabs.length) {
+    E = null; S.tab = null; save();
+    VIEW = 'home'; render();
+    return;
+  }
+  const next = S.tabs[Math.min(i, S.tabs.length - 1)];
+  S.tab = next.uri;
+  await openFile({ uri: next.uri, name: next.name, treeUri: next.treeUri, docId: next.docId });
 }
 
 function touchRecent(f) {
@@ -250,34 +399,55 @@ function touchRecent(f) {
     uri: f.uri, name: f.name, mtime: Date.now(),
     treeUri: f.treeUri || null, docId: f.docId || null
   });
-  S.recent = rest.slice(0, 10);
+  S.recent = rest.slice(0, 12);
 }
 
-async function createFile(name) {
+async function createFile(name, parentId) {
   let nm = safeName(name) || '未命名';
   if (!isMd(nm)) nm += '.md';
   if (!hasNative()) { toast('浏览器里建不了文件'); return; }
   if (S.folder) {
     try {
-      const r = await call('createDoc', { treeUri: S.folder.uri, name: nm });
+      const r = await call('createDoc', {
+        treeUri: S.folder.uri,
+        parentDocId: parentId || (S.dir ? S.dir.docId : null),
+        name: nm
+      });
       await refreshFolder(true);
-      await openFile({ uri: r.uri, name: r.name || nm, treeUri: S.folder.uri, docId: r.docId });
+      await openFile({
+        uri: r.uri, name: r.name || nm, treeUri: S.folder.uri,
+        docId: r.docId, parentId: parentId || (S.dir ? S.dir.docId : null)
+      });
+      if (r.renamed) toast('已有同名文件，存成了「' + (r.name || nm) + '」', 2600);
       return;
     } catch (e) {
-      const m = String(e.message || e);
-      toast('新建失败：' + m);
+      toast('新建失败：' + (e.message || e));
       return;
     }
   }
-  // 没授权文件夹：先存成一份
   E = {
-    uri: null, docId: null, treeUri: null,
+    uri: null, docId: null, treeUri: null, parentId: null,
     name: nm, text: '', dirty: true, mode: 'edit',
-    savedAt: 0, err: '', _sig: uid()
+    savedAt: 0, err: '', mtime: 0, _sig: uid()
   };
+  UNDO_RESET();
   VIEW = 'editor';
   render();
   setTimeout(() => { focusEditor(true); }, 260);
+}
+
+async function createFolderIn(parentId, name) {
+  if (!S.folder || !hasNative()) { toast('先连一个文件夹'); return; }
+  const nm = safeName(name) || '新建文件夹';
+  try {
+    const r = await call('createFolder', {
+      treeUri: S.folder.uri,
+      parentDocId: parentId || (S.dir ? S.dir.docId : null),
+      name: nm
+    });
+    await refreshFolder(true);
+    toast('建好了「' + (r.name || nm) + '」');
+  } catch (e) { toast('新建文件夹失败：' + (e.message || e)); }
 }
 
 /* ---------------- 保存 ---------------- */
@@ -289,36 +459,47 @@ function markDirty() {
   E.err = '';
   updateStatusBar();
   clearTimeout(SAVE_TIMER);
-  SAVE_TIMER = setTimeout(() => persist(false), 1200);
-  clearTimeout(WIPE_TIMER);
-  WIPE_TIMER = setTimeout(saveDraft, 400);
+  const big = E.text && E.text.length > 200000;
+  SAVE_TIMER = setTimeout(() => persist(false), big ? 3500 : 1200);
+  saveDraftsSoon();
 }
 
-async function persist(quiet) {
-  if (!E || !E.dirty) return true;
+async function persist(quiet, force) {
+  if (!E) return true;
+  if (!E.dirty && !force) return true;
   if (!E.uri) {
     if (!quiet) toast('还没选保存位置，点右上角「保存」');
     else if (!E.hinted) { E.hinted = true; toast('还没选保存位置，写好点右上角保存', 2800); }
     return false;
   }
   if (!hasNative()) return false;
+  const text = E.text;
   try {
-    await call('writeFile', { uri: E.uri, text: E.text });
+    await call('writeFile', { uri: E.uri, text });
     E.dirty = false;
     E.savedAt = Date.now();
     E.err = '';
-    clearDraft();
+    E.selfWriteAt = Date.now();
+    dropDraft(E.uri);
+    // 记住新的 mtime，之后才能分辨「被别人改过」
+    try {
+      const st = await call('statDoc', { uri: E.uri });
+      if (st && st.mtime) E.mtime = st.mtime;
+    } catch (e) { }
     updateStatusBar();
-    // 更新列表里的时间
-    const f = S.files.find(x => x.uri === E.uri);
-    if (f) { f.mtime = Date.now(); f.size = E.text.length; save(); }
+    const f = S.entries.find(x => x.uri === E.uri);
+    if (f) { f.mtime = Date.now(); f.size = text.length; save(); }
     const r = S.recent.find(x => x.uri === E.uri);
     if (r) { r.mtime = Date.now(); save(); }
+    snapshotMaybe();
     return true;
   } catch (e) {
     E.err = String(e.message || e);
     updateStatusBar();
-    if (!quiet) toast('保存失败：' + E.err);
+    if (!quiet) {
+      toast('保存失败：' + E.err, 4000);
+      offerBackup();
+    }
     return false;
   }
 }
@@ -327,7 +508,7 @@ async function saveNow() {
   if (!E) return;
   if (!E.uri) { await saveAsDialog(); return; }
   const ok = await persist(false);
-  if (ok) toast('已保存');
+  if (ok) { toast('已保存'); snapshotNow(); }
 }
 
 async function saveAsDialog() {
@@ -343,14 +524,17 @@ async function saveAsDialog() {
     E.name = r.name || E.name;
     E.dirty = false;
     E.savedAt = Date.now();
-    E.treeUri = null;
-    E.docId = null;
+    E.treeUri = null; E.docId = null; E.parentId = null;
     S.last = { uri: E.uri, name: E.name, treeUri: null, docId: null };
     touchRecent(E);
+    if (!S.tabs.some(t => t.uri === E.uri)) S.tabs.push({ uri: E.uri, name: E.name, treeUri: null, docId: null });
+    S.tab = E.uri;
     save();
-    clearDraft();
+    dropDraft(E.uri);
+    dropDraft('new:' + E._sig);
     toast('已存到 ' + E.name);
     renderEditorHead();
+    renderTabs();
     updateStatusBar();
     return true;
   } catch (e) {
@@ -358,6 +542,237 @@ async function saveAsDialog() {
     if (m.indexOf('cancel') < 0) toast('保存失败：' + m);
     return false;
   }
+}
+
+/* ---------------- 版本快照 ---------------- */
+const SNAP_LAST = {};
+
+function snapKey() {
+  if (!E) return null;
+  return E.uri || ('new:' + E._sig);
+}
+
+async function snapshotMaybe() {
+  if (!E || !E.uri || !hasNative()) return;
+  const key = snapKey();
+  const at = SNAP_LAST[key] || 0;
+  if (Date.now() - at < 90000) return;
+  SNAP_LAST[key] = Date.now();
+  try { await call('snapshotSave', { key, text: E.text }); } catch (e) { }
+}
+
+async function snapshotNow() {
+  if (!E || !E.uri || !hasNative()) return false;
+  const key = snapKey();
+  SNAP_LAST[key] = Date.now();
+  try { await call('snapshotSave', { key, text: E.text }); return true; } catch (e) { return false; }
+}
+
+async function listSnapshots() {
+  if (!E || !E.uri || !hasNative()) return [];
+  try {
+    const r = await call('snapshotList', { key: snapKey() });
+    return r.items || [];
+  } catch (e) { return []; }
+}
+
+/* ---------------- 兜底备份 ---------------- */
+async function offerBackup() {
+  if (!hasNative()) return;
+  try {
+    const st = await call('backupStatus');
+    if (!st || !st.ok) return;
+    openSheet({
+      title: '这次没写进去',
+      desc: '上一次保存前的内容还留着一份（' + fmtFull(st.at) + '，' + fmtSize(st.size) + '）。',
+      body: `<div style="font-size:13.5px;color:var(--ink2);line-height:1.7;padding:2px 0 8px">
+        恢复只是把内容放回编辑区，不会立刻覆盖文件。你可以先看一眼，再决定要不要保存。
+      </div>`,
+      foot: `<button class="btn ghost" data-act="c">先不用</button><button class="btn pri" data-act="r">恢复上一版</button>`,
+      actions: {
+        c: closeSheet,
+        r: async () => {
+          closeSheet();
+          try {
+            const b = await call('backupRestore');
+            if (!E) return;
+            undoCommit();
+            E.text = b.text || '';
+            E.dirty = true;
+            const ta = document.getElementById('ta');
+            if (ta) ta.value = E.text;
+            refreshEditor();
+            toast('已恢复到上一版，确认后点保存', 3200);
+          } catch (e) { toast('恢复失败：' + (e.message || e)); }
+        }
+      }
+    });
+  } catch (e) { }
+}
+
+/* ---------------- 外部改动检测 ---------------- */
+let EXT_CHECKING = false;
+
+async function checkExternal(opts) {
+  if (!E || !E.uri || !hasNative() || EXT_CHECKING) return;
+  if (document.visibilityState !== 'visible') return;
+  EXT_CHECKING = true;
+  try {
+    const st = await call('statDoc', { uri: E.uri });
+    if (!st || !st.mtime) return;
+    if (!E.mtime) { E.mtime = st.mtime; return; }
+    if (st.mtime <= E.mtime) return;
+    // 自己刚写完的，忽略
+    if (E.selfWriteAt && Date.now() - E.selfWriteAt < 5000) { E.mtime = st.mtime; return; }
+    if (!E.dirty) {
+      const r = await call('readFile', { uri: E.uri });
+      if (r && r.text != null && r.text !== E.text) {
+        E.text = r.text;
+        E.mtime = r.mtime || st.mtime;
+        const ta = document.getElementById('ta');
+        if (ta) ta.value = E.text;
+        refreshEditor();
+        UNDO_RESET();
+        toast('文件被其他 App 改过，已重新载入', 3000);
+      } else {
+        E.mtime = st.mtime;
+      }
+      return;
+    }
+    promptExternal(st);
+  } catch (e) {
+  } finally {
+    EXT_CHECKING = false;
+  }
+}
+
+function promptExternal(st) {
+  openSheet({
+    title: '文件在别处被改过',
+    desc: '磁盘上的版本比你现在编辑的新。',
+    body: `<div style="font-size:13.5px;line-height:1.75;color:var(--ink2);padding:2px 0 10px">
+      你有没保存的修改，同时这个文件也被另一个 App（或另一台设备同步）改过了。<br>
+      选一边留下：载入磁盘上的新版，或者保留你手里这份。
+    </div>`,
+    foot: `<button class="btn ghost" data-act="mine">保留我的</button><button class="btn pri" data-act="theirs">载入新版</button>`,
+    actions: {
+      mine: () => { closeSheet(); E.mtime = st.mtime; toast('保留你改的，保存时会覆盖磁盘版本'); },
+      theirs: async () => {
+        closeSheet();
+        try {
+          const r = await call('readFile', { uri: E.uri });
+          if (!E) return;
+          E.text = r.text || '';
+          E.dirty = false;
+          E.mtime = r.mtime || st.mtime;
+          const ta = document.getElementById('ta');
+          if (ta) ta.value = E.text;
+          refreshEditor();
+          UNDO_RESET();
+          toast('已载入磁盘上的新版');
+        } catch (e) { toast('读不出来：' + (e.message || e)); }
+      }
+    }
+  });
+}
+
+/* ---------------- 复制 / 移动 / 收藏 ---------------- */
+function hasRelativeImage(text) {
+  return /\]\((?!(?:https?:|data:|#|\/))[^)\s]+\.(png|jpe?g|gif|webp|svg|bmp)\)/i.test(text || '');
+}
+function copyDefaultName(name) {
+  const base = baseName(name);
+  const ext = extOf(name);
+  return base + ' - 副本' + ext;
+}
+
+async function duplicateDoc(it, newName, targetDirId, openAfter) {
+  if (!S.folder || !hasNative()) { toast('需要先连一个文件夹'); return null; }
+  if (!it || !it.docId) { toast('这个文件不在文件夹里，复制不了'); return null; }
+  if (E && E.uri === it.uri && E.dirty) {
+    const ok = await persist(true);
+    if (!ok) { toast('这篇还有改动没存住，先保存再做副本', 3200); return null; }
+  }
+  const nm = safeName(newName) || copyDefaultName(it.name);
+  const finalNm = isMd(nm) ? nm : nm + '.md';
+  try {
+    const r = await call('copyDoc', {
+      treeUri: S.folder.uri,
+      srcDocId: it.docId,
+      targetDocId: targetDirId || (S.dir ? S.dir.docId : null),
+      name: finalNm
+    });
+    await refreshFolder(true);
+    toast('副本已创建：' + (r.name || finalNm), 3000);
+    if (openAfter) {
+      await openFile({
+        uri: r.uri, name: r.name || finalNm, treeUri: S.folder.uri,
+        docId: r.docId, parentId: targetDirId || (S.dir ? S.dir.docId : null)
+      });
+    }
+    return r;
+  } catch (e) {
+    const m = String(e.message || e);
+    toast(m.indexOf('创建副本失败') === 0 ? m : '创建副本失败：' + m, 4000);
+    return null;
+  }
+}
+
+async function moveDoc(it, targetDirId) {
+  if (!S.folder || !hasNative()) { toast('需要先连一个文件夹'); return false; }
+  const fromId = it.parentId || (S.dir ? S.dir.docId : null);
+  try {
+    const r = await call('moveDoc', {
+      treeUri: S.folder.uri,
+      docId: it.docId,
+      fromDirDocId: fromId,
+      toDirDocId: targetDirId
+    });
+    if (r && r.same) { toast('已经在这个文件夹里了'); return false; }
+    // 文件换了 uri，正在编辑的话要跟着换，否则下次保存会写到旧地址
+    if (E && (E.uri === it.uri || E.docId === it.docId)) {
+      const old = E.uri;
+      E.uri = r.uri || E.uri;
+      E.docId = r.docId || E.docId;
+      E.parentId = targetDirId;
+      const t = S.tabs.find(x => x.uri === old);
+      if (t) { t.uri = E.uri; t.docId = E.docId; t.treeUri = E.treeUri; }
+      if (S.tab === old) S.tab = E.uri;
+      const st = S.stars.find(x => x.uri === old);
+      if (st) st.uri = E.uri;
+      const rc = S.recent.find(x => x.uri === old);
+      if (rc) rc.uri = E.uri;
+    }
+    const st = S.stars.find(x => x.docId === it.docId);
+    if (st) st.parentId = targetDirId;
+    await refreshFolder(true);
+    save();
+    toast('已移动');
+    return true;
+  } catch (e) {
+    toast('移动失败：' + (e.message || e), 4000);
+    return false;
+  }
+}
+
+function isStarred(uri) { return S.stars.some(x => x.uri === uri); }
+
+function toggleStar(it) {
+  if (!it || !it.uri) { toast('文件夹不用收藏'); return; }
+  const i = S.stars.findIndex(x => x.uri === it.uri);
+  if (i >= 0) {
+    S.stars.splice(i, 1);
+    toast('已取消收藏');
+  } else {
+    S.stars.unshift({
+      uri: it.uri, name: it.name, treeUri: it.treeUri || null,
+      docId: it.docId || null, parentId: it.parentId || null, at: Date.now()
+    });
+    toast('已收藏');
+  }
+  save();
+  renderHome();
+  if (VIEW === 'editor') renderEditorHead();
 }
 
 /* ---------------- 导出 ---------------- */
@@ -423,6 +838,32 @@ async function exportPdf() {
   }
 }
 
+async function copyAsHtml() {
+  if (!E || !E.text.trim()) { toast('这篇还是空的'); return; }
+  if (!hasNative()) { toast('浏览器里做不到'); return; }
+  const r = MD.render(E.text);
+  try {
+    await call('copyHtml', { html: r.html, text: E.text });
+    toast('已复制为富文本，粘贴到微信/邮件里会保留格式', 3000);
+  } catch (e) { toast('复制失败：' + (e.message || e)); }
+}
+
+async function shareCurrent() {
+  if (!E) return;
+  if (!hasNative()) { toast('浏览器里分享不了'); return; }
+  if (E.dirty) await persist(true);
+  try {
+    if (E.uri) {
+      await call('shareFile', {
+        uri: E.uri, mime: 'text/markdown',
+        title: baseName(E.name), text: E.text.slice(0, 2000)
+      });
+    } else {
+      await call('shareText', { text: E.text, title: baseName(E.name) });
+    }
+  } catch (e) { toast('分享失败：' + (e.message || e)); }
+}
+
 /* ---------------- 重命名 / 删除 ---------------- */
 async function renameCurrent(newName) {
   if (!E) return;
@@ -430,7 +871,6 @@ async function renameCurrent(newName) {
   if (!nm) { toast('名字不能空'); return; }
   if (!isMd(nm)) nm += '.md';
   if (!E.treeUri || !E.docId) {
-    // 单文件打开：用另存为换名
     E.name = nm;
     await saveAsDialog();
     return;
@@ -438,12 +878,14 @@ async function renameCurrent(newName) {
   try {
     const r = await call('renameDoc', { treeUri: E.treeUri, docId: E.docId, name: nm });
     if (!r.ok) { toast('系统不允许改名'); return; }
-    E.name = nm;
+    E.name = r.name || nm;
     E.uri = r.uri || E.uri;
-    S.last = { uri: E.uri, name: nm, treeUri: E.treeUri, docId: E.docId };
+    S.last = { uri: E.uri, name: E.name, treeUri: E.treeUri, docId: E.docId };
+    syncTab(E);
     save();
     await refreshFolder(true);
     renderEditorHead();
+    renderTabs();
     toast('已改名');
   } catch (e) {
     toast('改名失败：' + (e.message || e));
@@ -456,10 +898,15 @@ async function deleteCurrent() {
     toast('这个文件是通过「打开」进来的，去系统的文件管理里删');
     return;
   }
+  const uri = E.uri;
   try {
     await call('deleteDoc', { treeUri: E.treeUri, docId: E.docId });
+    dropDraft(uri);
+    S.tabs = S.tabs.filter(t => t.uri !== uri);
+    S.stars = S.stars.filter(t => t.uri !== uri);
+    S.recent = S.recent.filter(t => t.uri !== uri);
     E = null;
-    clearDraft();
+    S.tab = null;
     S.last = null;
     save();
     await refreshFolder(true);
@@ -480,7 +927,6 @@ function openEditorView() {
 async function backHome() {
   if (E && E.dirty) {
     if (!E.uri) {
-      // 还没选保存位置：先让用户存下来，避免内容只留在内存里
       if (E.text.trim()) {
         const ok = await saveAsDialog();
         if (!ok) return;
@@ -493,6 +939,159 @@ async function backHome() {
   if (E) S.last = { uri: E.uri, name: E.name, treeUri: E.treeUri, docId: E.docId };
   save();
   render();
+}
+
+/* ---------------- 图片素材 ---------------- */
+function hasAssetsTarget() {
+  return !!(E && E.treeUri && S.folder);
+}
+
+function insertAtCursor(text) {
+  const ta = document.getElementById('ta');
+  if (!ta || !E) return;
+  const s = ta.selectionStart, e2 = ta.selectionEnd;
+  const v = ta.value;
+  undoCommit();
+  const nv = v.slice(0, s) + text + v.slice(e2);
+  ta.value = nv;
+  E.text = nv;
+  ta.setSelectionRange(s + text.length, s + text.length);
+  markDirty();
+  refreshEditor();
+  ta.focus();
+}
+
+function nextIsBlank(v, nlPos) {
+  return nlPos >= v.length || v.charAt(nlPos + 1) === '\n' || nlPos + 1 >= v.length;
+}
+
+/* 插入图片：光标独占一行就按块插入，行内有字就放到这一行末尾，不切碎句子 */
+function insertBlock(text) {
+  const ta = document.getElementById('ta');
+  if (!ta || !E) return;
+  const pos = ta.selectionStart;
+  const v = ta.value;
+  const ls = v.lastIndexOf('\n', pos - 1) + 1;
+  let le = v.indexOf('\n', pos);
+  if (le < 0) le = v.length;
+  const before = v.slice(ls, pos);
+  const after = v.slice(pos, le);
+  const alone = !before.trim() && !after.trim();
+
+  let at, payload, caret;
+  if (alone) {
+    at = pos;
+    const pre = (pos > 0 && v[pos - 1] !== '\n') ? '\n\n' : '';
+    const post = nextIsBlank(v, le) ? '' : '\n';
+    payload = pre + text + post;
+    caret = pos + pre.length + text.length;
+  } else {
+    at = le;
+    const post = nextIsBlank(v, le) ? '' : '\n';
+    payload = '\n' + text + post;
+    caret = at + 1 + text.length;
+  }
+
+  undoCommit();
+  const nv = v.slice(0, at) + payload + v.slice(at);
+  ta.value = nv;
+  E.text = nv;
+  ta.setSelectionRange(caret, caret);
+  markDirty();
+  refreshEditor();
+  syncScroll();
+  ta.focus();
+  undoPush(true);
+}
+
+async function pickImageForDoc() {
+  if (!E) return;
+  if (!hasAssetsTarget()) {
+    toast('配图要存在文件旁边的 assets/ 里，先把这篇放进一个文件夹', 3600);
+    return;
+  }
+  const parentId = E.parentId || (S.dir ? S.dir.docId : null);
+  try {
+    const r = await call('pickImage', { treeUri: E.treeUri, parentDocId: parentId });
+    if (!r || !r.rel) return;
+    insertBlock('![](' + r.rel + ')');
+    toast('图片已存到 ' + r.rel, 2600);
+  } catch (e) {
+    const m = String(e.message || e);
+    if (m.indexOf('cancel') < 0) toast('插图失败：' + m, 4000);
+  }
+}
+
+async function savePastedImage(dataUrl) {
+  if (!E) return null;
+  if (!hasAssetsTarget()) {
+    toast('配图要存在文件旁边的 assets/ 里，先把这篇放进一个文件夹', 3600);
+    return null;
+  }
+  const m = String(dataUrl).match(/^data:([^;]+);base64,(.*)$/);
+  if (!m) return null;
+  const mime = m[1], b64 = m[2];
+  const parentId = E.parentId || (S.dir ? S.dir.docId : null);
+  try {
+    const r = await call('saveImage', {
+      treeUri: E.treeUri, parentDocId: parentId, base64: b64, mime
+    });
+    if (!r || !r.rel) return null;
+    return r.rel;
+  } catch (e) {
+    toast('图片存不进去：' + (e.message || e), 4000);
+    return null;
+  }
+}
+
+/* ---------------- 目录内搜索 ---------------- */
+async function searchFolderAll(q) {
+  if (!S.folder || !hasNative() || !q) return [];
+  const out = [];
+  const queue = [{ docId: null, path: '' }];
+  let files = 0;
+  const qq = q.toLowerCase();
+  while (queue.length && files < 300) {
+    const cur = queue.shift();
+    let r;
+    try { r = await call('listDir', { treeUri: S.folder.uri, dirDocId: cur.docId }); } catch (e) { continue; }
+    for (const f of (r.files || [])) {
+      if (f.isDir) {
+        if (f.name === 'assets' || f.name === '_attachments' || f.name.startsWith('.')) continue;
+        queue.push({ docId: f.docId, path: cur.path + f.name + '/' });
+        continue;
+      }
+      files++;
+      if (files > 300) break;
+      let txt = '';
+      try {
+        const rd = await call('readFile', { uri: f.uri });
+        txt = rd.text || '';
+      } catch (e) { continue; }
+      const lower = txt.toLowerCase();
+      let from = 0, hits = [];
+      while (hits.length < 5) {
+        const p = lower.indexOf(qq, from);
+        if (p < 0) break;
+        const ls = txt.lastIndexOf('\n', p) + 1;
+        let le = txt.indexOf('\n', p);
+        if (le < 0) le = txt.length;
+        hits.push({ line: txt.slice(0, p).split('\n').length, text: txt.slice(ls, Math.min(le, ls + 120)).trim() });
+        from = p + qq.length;
+      }
+      if (!hits.length && f.name.toLowerCase().indexOf(qq) >= 0) {
+        hits = [{ line: 1, text: '文件名里有「' + q + '」', nameOnly: true }];
+      }
+      if (hits.length) {
+        out.push({
+          uri: f.uri, name: f.name, docId: f.docId, treeUri: S.folder.uri,
+          parentId: cur.docId, path: cur.path, hits
+        });
+      }
+      if (out.length >= 40) break;
+    }
+  }
+  return out;
 }
 
 /* ---------------- 弹层 ---------------- */
@@ -520,11 +1119,13 @@ function openSheet(cfg) {
 }
 
 function closeSheet() {
-  document.getElementById('sheet').classList.remove('on');
-  document.getElementById('mask').classList.remove('on');
+  const sheet = document.getElementById('sheet');
+  const mask = document.getElementById('mask');
+  sheet.classList.remove('on');
+  mask.classList.remove('on');
   SHEET_ACTIONS = {};
-  const cfg = document.getElementById('sheet')._cfg;
-  document.getElementById('sheet')._cfg = null;
+  const cfg = sheet._cfg;
+  sheet._cfg = null;
   if (cfg && cfg.onClose) cfg.onClose();
 }
 
@@ -557,4 +1158,3 @@ function render() {
   }
   applyTheme();
 }
-

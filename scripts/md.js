@@ -254,13 +254,31 @@ const MD = (function () {
     return out;
   }
 
+  /* 按源码行抽标题，带行号，供大纲跳转用（跳过代码块和 front matter） */
+  function scanHeadings(lines) {
+    const out = [];
+    let fence = null, fm = false;
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (i === 0 && /^---\s*$/.test(line)) { fm = true; continue; }
+      if (fm) { if (/^---\s*$/.test(line)) fm = false; continue; }
+      const f = line.match(/^\s*(```+|~~~+)/);
+      if (fence) { if (f && line.trim().startsWith(fence)) fence = null; continue; }
+      if (f) { fence = f[1].slice(0, 3); continue; }
+      const m = line.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/);
+      if (m) out.push({ level: m[1].length, text: m[2].replace(/[*_`~]/g, ''), line: i, id: 'h' + out.length });
+    }
+    return out;
+  }
+
   /* ---------- 对外 ---------- */
   function render(src) {
     HID = 0;
     HEAD = [];
     const text = String(src || '').replace(/\r\n?/g, '\n').replace(/\t/g, '    ');
-    const html = blocks(text.split('\n'));
-    return { html, headings: HEAD.slice() };
+    const lines = text.split('\n');
+    const html = blocks(lines);
+    return { html, headings: scanHeadings(lines) };
   }
 
   function outline(src) {

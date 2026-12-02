@@ -41,7 +41,7 @@ jobs:
           ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Rename for release
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk MarkdownNotes-v1.0.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk MarkdownNotes-v1.1.apk
 
       - name: Publish to Release
         uses: softprops/action-gh-release@v2
@@ -50,17 +50,22 @@ jobs:
           name: Markdown 笔记 build ${{ github.run_number }}
           body: |
             ### 怎么装
-            1. 下载下面的 `MarkdownNotes-v1.0.apk`
+            1. 下载下面的 `MarkdownNotes-v1.1.apk`
             2. 传到手机（微信文件传输助手 / 数据线）
             3. 点开 → 允许「未知来源」→ 安装
 
             ### 这是什么
             手机上编辑 Markdown 的小工具：接一个笔记文件夹，直接改里面的 .md 文件。
-            写/看分栏切换、语法工具条、大纲跳转、查找替换、导出 HTML / PDF。
+
+            - 编辑/分屏/预览三档，语法高亮、行号、当前行、撤销重做
+            - 目录树、多标签、收藏、创建副本（字节级）、移动、外部改动检测
+            - 粘贴图片自动存进同目录 assets/
+            - 草稿恢复 + 每次保存前的备份 + 最近 20 个版本快照
+            - 导出 HTML / PDF，复制为富文本，系统分享
 
             纯离线，不联网，文件只存在你选的那个文件夹里。需要 Android 5.1 以上。
             调试签名，自己用没问题，不能上架应用商店。
-          files: MarkdownNotes-v1.0.apk
+          files: MarkdownNotes-v1.1.apk
           draft: false
           prerelease: false
           make_latest: true

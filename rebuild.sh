@@ -12,6 +12,6 @@ export ANDROID_SDK_ROOT="$ANDROID_HOME"
 echo "sdk.dir=$ANDROID_HOME" > android/local.properties
 cd android
 ./gradlew assembleDebug --no-daemon
-cp app/build/outputs/apk/debug/app-debug.apk ../MarkdownNotes-v1.0.apk
+cp app/build/outputs/apk/debug/app-debug.apk ../MarkdownNotes-v1.1.apk
 echo
-echo "完成：$(du -h ../MarkdownNotes-v1.0.apk | cut -f1)"
+echo "完成：$(du -h ../MarkdownNotes-v1.1.apk | cut -f1)"

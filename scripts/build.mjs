@@ -11,6 +11,7 @@ const html = [
   '<script>',
   read('md.js'),
   read('core.js'),
+  read('editor.js'),
   read('views.js'),
   read('boot.js'),
   '</script>',
