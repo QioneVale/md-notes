@@ -159,10 +159,13 @@ function safeName(s) {
 }
 
 function baseName(n) {
-  return String(n || '').replace(/\.(md|markdown|mdown|txt|text)$/i, '');
+  return String(n || '').replace(/\.(md|markdown|mdown|txt|text|srt)$/i, '');
 }
 
-function isMd(n) { return /\.(md|markdown|mdown|txt|text)$/i.test(n || ''); }
+/* srt 字幕也算可编辑的文本，只是不按 Markdown 渲染 */
+function isMd(n) { return /\.(md|markdown|mdown|txt|text|srt)$/i.test(n || ''); }
+function isSrtName(n) { return /\.srt$/i.test(n || ''); }
+function isSrtDoc() { return !!(E && isSrtName(E.name)); }
 
 function extOf(n) {
   const m = String(n || '').match(/(\.[a-z0-9]+)$/i);
@@ -320,8 +323,9 @@ async function openFile(item, opt) {
       parentId: it.parentId || (S.dir ? S.dir.docId : null),
       name: r.name || it.name || '未命名.md',
       text,
+      encoding: r.encoding || 'UTF-8',
       dirty: false,
-      mode: S.split || 'edit',
+      mode: isSrtName(r.name || it.name || '') ? 'edit' : (S.split || 'edit'),
       savedAt: Date.now(),
       mtime: r.mtime || 0,
       err: '',
@@ -475,7 +479,7 @@ async function persist(quiet, force) {
   if (!hasNative()) return false;
   const text = E.text;
   try {
-    await call('writeFile', { uri: E.uri, text });
+    await call('writeFile', { uri: E.uri, text, encoding: E.encoding || 'UTF-8' });
     E.dirty = false;
     E.savedAt = Date.now();
     E.err = '';
@@ -517,11 +521,12 @@ async function saveAsDialog() {
   try {
     const r = await call('saveAs', {
       filename: E.name || '未命名.md',
-      mime: 'text/markdown',
+      mime: isSrtName(E.name) ? 'text/plain' : 'text/markdown',
       text: E.text
     });
     E.uri = r.uri;
     E.name = r.name || E.name;
+    E.encoding = 'UTF-8';
     E.dirty = false;
     E.savedAt = Date.now();
     E.treeUri = null; E.docId = null; E.parentId = null;
@@ -628,6 +633,7 @@ async function checkExternal(opts) {
       const r = await call('readFile', { uri: E.uri });
       if (r && r.text != null && r.text !== E.text) {
         E.text = r.text;
+        E.encoding = r.encoding || E.encoding;
         E.mtime = r.mtime || st.mtime;
         const ta = document.getElementById('ta');
         if (ta) ta.value = E.text;
@@ -663,6 +669,7 @@ function promptExternal(st) {
           const r = await call('readFile', { uri: E.uri });
           if (!E) return;
           E.text = r.text || '';
+          E.encoding = r.encoding || E.encoding;
           E.dirty = false;
           E.mtime = r.mtime || st.mtime;
           const ta = document.getElementById('ta');
@@ -855,7 +862,7 @@ async function shareCurrent() {
   try {
     if (E.uri) {
       await call('shareFile', {
-        uri: E.uri, mime: 'text/markdown',
+        uri: E.uri, mime: isSrtName(E.name) ? 'text/plain' : 'text/markdown',
         title: baseName(E.name), text: E.text.slice(0, 2000)
       });
     } else {
@@ -869,7 +876,7 @@ async function renameCurrent(newName) {
   if (!E) return;
   let nm = safeName(newName);
   if (!nm) { toast('名字不能空'); return; }
-  if (!isMd(nm)) nm += '.md';
+  if (!isMd(nm)) nm += (isSrtName(E.name) ? '.srt' : '.md');
   if (!E.treeUri || !E.docId) {
     E.name = nm;
     await saveAsDialog();
@@ -924,10 +931,13 @@ function openEditorView() {
   render();
 }
 
-async function backHome() {
+async function backHome(soft) {
   if (E && E.dirty) {
     if (!E.uri) {
-      if (E.text.trim()) {
+      if (soft) {
+        // 系统返回键：不弹保存位置，先把草稿落盘，首页会提示「接着写」
+        saveDraftsNow();
+      } else if (E.text.trim()) {
         const ok = await saveAsDialog();
         if (!ok) return;
       }
@@ -1154,6 +1164,7 @@ function render() {
   } else {
     home.style.display = 'none';
     ed.style.display = 'flex';
+    if (typeof HOME_SEL !== 'undefined' && HOME_SEL.on) { HOME_SEL.on = false; HOME_SEL.uris = {}; }
     renderEditor();
   }
   applyTheme();

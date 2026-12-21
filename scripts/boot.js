@@ -34,9 +34,10 @@ window.__onBack = function () {
   if (VIEW === 'editor') {
     const fb = document.getElementById('findbar');
     if (fb && fb.classList.contains('on')) { closeFind(); return true; }
-    backHome();
+    backHome(true);
     return true;
   }
+  if (typeof HOME_SEL !== 'undefined' && HOME_SEL.on) { exitHomeSelect(); return true; }
   if (inSubDir()) { upDir(); return true; }
   if (hasNative()) call('exitApp').catch(() => { });
   return true;

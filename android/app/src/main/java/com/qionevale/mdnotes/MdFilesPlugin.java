@@ -183,7 +183,7 @@ public class MdFilesPlugin extends Plugin {
         if (name == null) return false;
         String n = name.toLowerCase(Locale.ROOT);
         if (n.endsWith(".md") || n.endsWith(".markdown") || n.endsWith(".mdown")
-                || n.endsWith(".txt") || n.endsWith(".text")) return true;
+                || n.endsWith(".txt") || n.endsWith(".text") || n.endsWith(".srt")) return true;
         return "text/markdown".equals(mime) || "text/x-markdown".equals(mime);
     }
 
@@ -194,7 +194,8 @@ public class MdFilesPlugin extends Plugin {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
         i.setType("*/*");
-        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"text/markdown", "text/x-markdown", "text/plain"});
+        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"text/markdown", "text/x-markdown", "text/plain",
+                "application/x-subrip", "text/srt"});
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
                 | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                 | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
@@ -271,8 +272,11 @@ public class MdFilesPlugin extends Plugin {
         try {
             byte[] bytes = readBytes(Uri.parse(uriStr), 0);
             if (bytes == null) throw new Exception("文件不存在或没有权限");
+            String[] dec = decodeText(bytes);
             JSObject ret = new JSObject();
-            ret.put("text", new String(bytes, StandardCharsets.UTF_8));
+            ret.put("text", dec[0]);
+            // 记住原编码，保存时按原样写回：字幕文件经常是 GBK 或带 BOM 的 UTF-8
+            ret.put("encoding", dec[1]);
             ret.put("name", displayName(Uri.parse(uriStr), "未命名.md"));
             ret.put("size", bytes.length);
             // 顺便把 mtime 带回去，省一次查询
@@ -290,12 +294,13 @@ public class MdFilesPlugin extends Plugin {
     public void writeFile(PluginCall call) {
         String uriStr = call.getString("uri");
         String text = call.getString("text", "");
+        String encoding = call.getString("encoding", "UTF-8");
         if (uriStr == null) { call.reject("缺少 uri"); return; }
         Uri uri = Uri.parse(uriStr);
         try {
             // 先留一份上一版，写坏了还能捞回来
             backupBefore(uri, text);
-            write(uri, text);
+            write(uri, text, encoding);
             JSObject ret = new JSObject();
             ret.put("ok", true);
             ret.put("size", text == null ? 0 : text.getBytes(StandardCharsets.UTF_8).length);
@@ -306,6 +311,30 @@ public class MdFilesPlugin extends Plugin {
     }
 
     private void write(Uri uri, String text) throws Exception {
+        write(uri, text, "UTF-8");
+    }
+
+    /** encoding: UTF-8 / UTF-8-BOM / GBK；认不出来的一律按 UTF-8 写 */
+    private void write(Uri uri, String text, String encoding) throws Exception {
+        String body = text == null ? "" : text;
+        byte[] data;
+        try {
+            boolean bom = "UTF-8-BOM".equalsIgnoreCase(encoding);
+            java.nio.charset.Charset cs = "GBK".equalsIgnoreCase(encoding)
+                    ? java.nio.charset.Charset.forName("GBK") : StandardCharsets.UTF_8;
+            byte[] b = body.getBytes(cs);
+            if (bom) {
+                data = new byte[b.length + 3];
+                data[0] = (byte) 0xEF;
+                data[1] = (byte) 0xBB;
+                data[2] = (byte) 0xBF;
+                System.arraycopy(b, 0, data, 3, b.length);
+            } else {
+                data = b;
+            }
+        } catch (Exception e) {
+            data = body.getBytes(StandardCharsets.UTF_8);
+        }
         ContentResolver cr = getContext().getContentResolver();
         OutputStream os;
         try {
@@ -314,9 +343,37 @@ public class MdFilesPlugin extends Plugin {
             os = cr.openOutputStream(uri, "w");
         }
         if (os == null) throw new Exception("无法写入");
-        os.write((text == null ? "" : text).getBytes(StandardCharsets.UTF_8));
+        os.write(data);
         os.flush();
         os.close();
+    }
+
+    /** 严格按 UTF-8 解，失败再回退 GBK（老字幕文件常见）；返回 [文本, 编码] */
+    private String[] decodeText(byte[] bytes) {
+        if (bytes == null || bytes.length == 0) return new String[]{"", "UTF-8"};
+        boolean bom = bytes.length >= 3 && (bytes[0] & 0xFF) == 0xEF
+                && (bytes[1] & 0xFF) == 0xBB && (bytes[2] & 0xFF) == 0xBF;
+        int off = bom ? 3 : 0;
+        String utf = strictDecode(bytes, off, bytes.length - off, StandardCharsets.UTF_8);
+        if (utf != null) return new String[]{utf, bom ? "UTF-8-BOM" : "UTF-8"};
+        try {
+            String gbk = strictDecode(bytes, 0, bytes.length, java.nio.charset.Charset.forName("GBK"));
+            if (gbk != null) return new String[]{gbk, "GBK"};
+        } catch (Exception ignored) {
+        }
+        return new String[]{new String(bytes, off, bytes.length - off, StandardCharsets.UTF_8),
+                bom ? "UTF-8-BOM" : "UTF-8"};
+    }
+
+    private String strictDecode(byte[] bytes, int off, int len, java.nio.charset.Charset cs) {
+        try {
+            java.nio.charset.CharsetDecoder d = cs.newDecoder()
+                    .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT);
+            return d.decode(java.nio.ByteBuffer.wrap(bytes, off, len)).toString();
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private byte[] readBytes(Uri uri, long limit) throws Exception {
@@ -668,6 +725,7 @@ public class MdFilesPlugin extends Plugin {
         String n = name == null ? "" : name.toLowerCase(Locale.ROOT);
         if (n.endsWith(".md") || n.endsWith(".markdown") || n.endsWith(".mdown")) return "text/markdown";
         if (n.endsWith(".txt") || n.endsWith(".text")) return "text/plain";
+        if (n.endsWith(".srt")) return "text/plain";
         if (n.endsWith(".html") || n.endsWith(".htm")) return "text/html";
         if (n.endsWith(".png")) return "image/png";
         if (n.endsWith(".jpg") || n.endsWith(".jpeg")) return "image/jpeg";
@@ -853,7 +911,7 @@ public class MdFilesPlugin extends Plugin {
             byte[] old = readBytes(uri, MAX_BACKUP);
             if (old == null || old.length == 0) return;
             // 内容一样就不用备份
-            if (newText != null && new String(old, StandardCharsets.UTF_8).equals(newText)) return;
+            if (newText != null && decodeText(old)[0].equals(newText)) return;
 
             File bin = new File(dir, "last.md");
             FileOutputStream fo = new FileOutputStream(bin);
@@ -912,7 +970,7 @@ public class MdFilesPlugin extends Plugin {
             while (off < b.length) { int n = fi.read(b, off, b.length - off); if (n <= 0) break; off += n; }
             fi.close();
             JSObject ret = new JSObject();
-            ret.put("text", new String(b, StandardCharsets.UTF_8));
+            ret.put("text", decodeText(b)[0]);
             call.resolve(ret);
         } catch (Exception e) {
             call.reject("恢复失败：" + e.getMessage());

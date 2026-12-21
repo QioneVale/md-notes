@@ -1,8 +1,8 @@
 {
   "name": "md-notes",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "private": true,
-  "description": "Markdown 笔记 — 手机上编辑 md 文件，写/看切换，导出 HTML 与 PDF",
+  "description": "Markdown 笔记 — 手机上编辑 md / srt 文件，写/看切换，导出 HTML 与 PDF",
   "scripts": {
     "build": "node scripts/build.mjs",
     "sync": "npm run build && npx cap sync android",

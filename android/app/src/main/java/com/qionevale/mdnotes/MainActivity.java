@@ -12,7 +12,7 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
     }
 
-    /** 返回键先交给页面：关弹层 / 回列表 / 退出 */
+    /** 返回键先交给页面：关弹层 / 回上一级；页面没吃掉才退出 App */
     @Override
     public void onBackPressed() {
         WebView wv = bridge == null ? null : bridge.getWebView();
@@ -20,10 +20,11 @@ public class MainActivity extends BridgeActivity {
             super.onBackPressed();
             return;
         }
+        // evaluateJavascript 返回的是 JSON：true -> "true"，false -> "false"
         wv.evaluateJavascript(
-                "(function(){try{return window.__onBack?String(window.__onBack()):'0'}catch(e){return '0'}})()",
+                "(function(){try{return !!(window.__onBack&&window.__onBack())}catch(e){return false}})()",
                 value -> {
-                    if (value == null || !value.contains("1")) {
+                    if (!"true".equals(value)) {
                         runOnUiThread(() -> MainActivity.super.onBackPressed());
                     }
                 });

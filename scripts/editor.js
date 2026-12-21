@@ -204,6 +204,12 @@ function highlightAll() {
     return;
   }
   wrap.classList.remove('no-hl');
+  if (isSrtDoc()) {
+    inner.innerHTML = srtHighlight(lines);
+    renderGutter();
+    updateCurrentLine();
+    return;
+  }
   const st = { fence: null, fm: false };
   let html = '';
   for (let i = 0; i < lines.length; i++) {
@@ -373,6 +379,7 @@ function buildEditor() {
 
   const ta = document.getElementById('ta');
   ta.value = E.text;
+  if (isSrtDoc()) ta.placeholder = '粘贴或输入 SRT 字幕：序号、时间码、文本，空行分隔';
   ta.addEventListener('input', onEditorInput);
   ta.addEventListener('scroll', syncScroll, { passive: true });
   ta.addEventListener('click', updateCurrentLine);
@@ -412,6 +419,8 @@ function renderEditor() {
   const el = document.getElementById('v-editor');
   if (!E) { VIEW = 'home'; renderHome(); return; }
   if (!el.dataset.built || el.dataset.built !== (E._sig || '1')) buildEditor();
+  const sv = document.getElementById('segView');
+  if (sv) sv.innerHTML = ICON.eye + (isSrtDoc() ? '字幕' : '预览');
   renderEditorHead();
   renderTabs();
   setMode(E.mode || 'edit', true);
@@ -446,9 +455,13 @@ function updateStatusBar() {
   const sub = document.getElementById('edSub');
   const ta = document.getElementById('ta');
   const ln = ta ? lineOf(ta.selectionStart) + 1 : 1;
+  const srt = isSrtDoc();
+  const cueN = srt ? parseSrt(E.text).length : 0;
   if (sub) sub.textContent = (E.dirty ? '未保存' : (E.savedAt ? '已保存' : '未保存'))
-    + ' · ' + c.words + ' 字';
-  if (left) left.innerHTML = '<b>' + c.words + '</b> 字 · ' + c.lines + ' 行 · 第 ' + ln + ' 行';
+    + ' · ' + (srt ? (cueN + ' 条字幕') : (c.words + ' 字'));
+  if (left) left.innerHTML = srt
+    ? '<b>' + cueN + '</b> 条字幕 · ' + c.lines + ' 行 · 第 ' + ln + ' 行'
+    : '<b>' + c.words + '</b> 字 · ' + c.lines + ' 行 · 第 ' + ln + ' 行';
   if (right) {
     right.className = 'savemark' + (E.err ? ' err' : E.dirty ? ' dirty' : '');
     right.innerHTML = '<i></i><span>' + (E.err ? '保存失败' : E.dirty ? '未保存' : '已保存' + (E.savedAt ? ' ' + fmtClock(E.savedAt) : '')) + '</span>';
@@ -532,7 +545,7 @@ function setMode(m, silent) {
     if (b) b.classList.toggle('on', k === m);
   });
   const tools = document.getElementById('tools');
-  if (tools) tools.style.display = (m === 'view') ? 'none' : 'flex';
+  if (tools) tools.style.display = (m === 'view' || isSrtDoc()) ? 'none' : 'flex';
   if (m === 'view') {
     const ta = document.getElementById('ta');
     if (ta) ta.blur();
@@ -548,9 +561,102 @@ function setMode(m, silent) {
   applyTheme();
 }
 
+/* ---------------- SRT 字幕 ---------------- */
+function srtTimeToMs(t) {
+  const m = String(t || '').match(/(\d{1,2}):(\d{2}):(\d{2})[,.](\d{1,3})/);
+  if (!m) return null;
+  const f = m[4].length === 1 ? 100 : m[4].length === 2 ? 10 : 1;
+  return (+m[1]) * 3600000 + (+m[2]) * 60000 + (+m[3]) * 1000 + (+m[4]) * f;
+}
+
+function srtFmt(ms) {
+  if (ms == null || ms < 0) return '—';
+  const p = n => (n < 10 ? '0' + n : '' + n);
+  const s = Math.floor(ms / 1000);
+  return p(Math.floor(s / 60)) + ':' + p(s % 60);
+}
+
+function parseSrt(raw) {
+  const text = String(raw || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const blocks = text.split(/\n{2,}/);
+  const cues = [];
+  for (const block of blocks) {
+    if (!block.trim()) continue;
+    const lines = block.split('\n');
+    let i = 0, idx = null, time = null, a = null, b = null, bad = '';
+    if (/^\s*\d+\s*$/.test(lines[0] || '')) { idx = lines[0].trim(); i = 1; }
+    const tl = lines[i] || '';
+    if (tl.indexOf('-->') >= 0) {
+      time = tl.trim();
+      const m = time.match(/(\d{1,2}:\d{2}:\d{2}[,.]\d{1,3})\s*-->\s*(\d{1,2}:\d{2}:\d{2}[,.]\d{1,3})/);
+      if (m) { a = srtTimeToMs(m[1]); b = srtTimeToMs(m[2]); } else bad = '时间码格式不对';
+      i++;
+    } else {
+      bad = '缺少时间码';
+    }
+    cues.push({ idx, time, a, b, text: lines.slice(i).join('\n'), bad, raw: block });
+  }
+  return cues;
+}
+
+/* 编辑区的字幕着色：序号、时间码各一个颜色，其余保持正文色 */
+function srtHighlight(lines) {
+  let step = 0, html = '';
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
+    const line = i === 0 ? raw.replace(/^\uFEFF/, '') : raw;
+    let cls = '';
+    if (!line.trim()) {
+      step = 0;
+    } else if (step === 0 && /^\s*\d+\s*$/.test(line)) {
+      cls = 'tk-sidx'; step = 1;
+    } else if ((step === 0 || step === 1) && line.indexOf('-->') >= 0) {
+      cls = 'tk-stime'; step = 2;
+    } else {
+      step = 2;
+    }
+    html += '<div class="ln" data-i="' + i + '">'
+      + (cls ? '<span class="' + cls + '">' + esc(line) + '</span>' : esc(line))
+      + '</div>';
+  }
+  return html;
+}
+
+function renderSrtPreview() {
+  const pv = document.getElementById('preview');
+  if (!pv || !E) return;
+  const keep = pv.scrollTop;
+  const cues = parseSrt(E.text);
+  if (!cues.length) {
+    pv.innerHTML = `<div class="empty" style="padding:40px 24px">${ICON.empty}
+      <h3>还没有字幕</h3><p>SRT 每四行一组：序号、时间码、字幕文本，组与组之间空一行。</p></div>`;
+    pv.scrollTop = keep;
+    return;
+  }
+  let bad = 0, total = 0;
+  const cards = cues.map(c => {
+    let warn = c.bad;
+    if (!warn && c.a != null && c.b != null && c.b < c.a) warn = '结束时间早于开始';
+    if (warn) bad++;
+    if (c.b != null) total = Math.max(total, c.b);
+    const dur = (!warn && c.a != null && c.b != null) ? ((c.b - c.a) / 1000).toFixed(1) + 's' : '';
+    const tm = c.time ? c.time.split('-->').map(s => s.trim()).join('  →  ') : '';
+    const body = c.text ? esc(c.text).replace(/\n/g, '<br>') : '<em>（这条没有字幕文字）</em>';
+    return `<div class="srtcard${warn ? ' bad' : ''}">
+      <div class="srtt"><span class="n">${esc(c.idx || '–')}</span><span class="tm">${esc(tm || '没有时间码')}</span>${warn ? `<span class="dur">${esc(warn)}</span>` : `<span class="dur">${dur}</span>`}</div>
+      <div class="srtx">${body}</div>
+    </div>`;
+  }).join('');
+  pv.innerHTML = `<div class="srtwrap">
+    <div class="srtinfo${bad ? ' warn' : ''}">共 ${cues.length} 条字幕${total ? ' · 总时长 ' + srtFmt(total) : ''}${bad ? ' · ' + bad + ' 条时间码有问题' : ''}</div>
+    ${cards}</div>`;
+  pv.scrollTop = keep;
+}
+
 function renderPreview() {
   const pv = document.getElementById('preview');
   if (!pv || !E) return;
+  if (isSrtDoc()) { renderSrtPreview(); return; }
   const r = MD.render(E.text);
   let html = r.html || '<p style="color:var(--ink3)">还没有内容</p>';
   if (typeof FIND !== 'undefined' && FIND && FIND.q) {

@@ -519,6 +519,45 @@ button{border:0;background:none;padding:0;cursor:pointer}
 .toc button.l4{padding-left:48px;font-size:12.5px;color:var(--ink3)}
 .toc .none{padding:20px 4px;color:var(--ink2);font-size:13px}
 
+/* ---------- 首页：最近打开多选 ---------- */
+.sec .secr{display:flex;align-items:center;gap:10px}
+.sec .secact{font-size:12px;font-weight:600;color:var(--accent);padding:5px 2px}
+.sec .secact:active{opacity:.6}
+.row.selecting{padding-right:14px}
+.row .ck{width:22px;height:22px;flex:0 0 auto;display:grid;place-items:center;color:var(--ink3)}
+.row .ck svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.row.on{background:rgba(var(--accent-rgb),.06)}
+.row.on .ck{color:var(--accent)}
+.row.selecting .more{display:none}
+.top .selall{flex:0 0 auto;height:34px;padding:0 10px;border-radius:9px;font-size:13px;font-weight:600;color:var(--accent)}
+.top .selall:active{background:var(--accent-soft)}
+.selbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:35;
+  display:flex;gap:10px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+  background:var(--bg);border-top:1px solid var(--line);
+}
+.selbar .btn{flex:1}
+.rmlist{padding:2px 0 6px}
+.rmrow{padding:9px 2px;font-size:14px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rmrow:last-child{border-bottom:0}
+.rmmore{font-size:12px;color:var(--ink3);padding:8px 2px 2px}
+
+/* ---------- SRT 字幕 ---------- */
+.tk-sidx{color:var(--tk-mark)}
+.tk-stime{color:var(--tk-link)}
+.srtwrap{padding:2px 0 48px}
+.srtinfo{font-size:12px;color:var(--ink2);padding:6px 2px 10px}
+.srtinfo.warn{color:var(--danger)}
+.srtcard{margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.srtcard.bad{border-color:rgba(var(--danger-rgb),.45);background:rgba(var(--danger-rgb),.05)}
+.srtt{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:11px;color:var(--ink2);min-width:0}
+.srtt .n{flex:0 0 auto;min-width:18px;color:var(--ink3)}
+.srtt .tm{flex:1;min-width:0;color:var(--tk-link);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srtt .dur{flex:0 0 auto;font-family:var(--sans);color:var(--ink3)}
+.srtcard.bad .srtt .dur{color:var(--danger)}
+.srtx{margin-top:6px;font-size:15px;line-height:1.62;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
+.srtx em{font-style:normal;color:var(--ink3);font-size:12.5px}
+
 /* toast */
 #toast{
   position:fixed;left:50%;bottom:92px;transform:translate(-50%,14px);

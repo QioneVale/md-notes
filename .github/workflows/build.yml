@@ -41,7 +41,7 @@ jobs:
           ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Rename for release
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk MarkdownNotes-v1.1.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk MarkdownNotes-v1.2.apk
 
       - name: Publish to Release
         uses: softprops/action-gh-release@v2
@@ -49,13 +49,18 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: Markdown 笔记 build ${{ github.run_number }}
           body: |
+            ### 这次更新（v1.2）
+            1. **支持 .srt 字幕**：文件列表、单个打开都能进 .srt；编辑器按「字幕」预览（每条的序号、时间码、时长，以及越界/格式错误提示），状态栏显示字幕条数；保存时按原编码写回（UTF-8 / 带 BOM 的 UTF-8 / GBK），不会把 GBK 字幕存成乱码
+            2. **最近打开可以批量清理**：首页「最近打开」右上角点「管理」（或长按任意一条），进入多选：单选、全选、批量移除；只清列表记录，手机里的文件不会被删
+            3. **修好返回键**：打开文件后按手机返回键，退回首页而不是直接退出 App；首页在子文件夹里先退回上级，弹层/查找条打开时先关它们，真到首页才退出
+
             ### 怎么装
-            1. 下载下面的 `MarkdownNotes-v1.1.apk`
+            1. 下载下面的 `MarkdownNotes-v1.2.apk`
             2. 传到手机（微信文件传输助手 / 数据线）
             3. 点开 → 允许「未知来源」→ 安装
 
             ### 这是什么
-            手机上编辑 Markdown 的小工具：接一个笔记文件夹，直接改里面的 .md 文件。
+            手机上编辑 Markdown / 字幕的小工具：接一个笔记文件夹，直接改里面的 .md、.srt 文件。
 
             - 编辑/分屏/预览三档，语法高亮、行号、当前行、撤销重做
             - 目录树、多标签、收藏、创建副本（字节级）、移动、外部改动检测
@@ -65,7 +70,7 @@ jobs:
 
             纯离线，不联网，文件只存在你选的那个文件夹里。需要 Android 5.1 以上。
             调试签名，自己用没问题，不能上架应用商店。
-          files: MarkdownNotes-v1.1.apk
+          files: MarkdownNotes-v1.2.apk
           draft: false
           prerelease: false
           make_latest: true

@@ -31,8 +31,13 @@ const ICON = {
   code: '<svg viewBox="0 0 24 24"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/></svg>',
   width: '<svg viewBox="0 0 24 24"><path d="M3 6v12M21 6v12M7 12h10M9.5 9.5L7 12l2.5 2.5M14.5 9.5L17 12l-2.5 2.5"/></svg>',
   folderPlus: '<svg viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 014.5 6h4l2 2.4h7A1.5 1.5 0 0119 10v7.5a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 013 17.5z"/><path d="M11 12.5v4M9 14.5h4"/></svg>',
-  chev: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'
+  chev: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+  check: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M8 12.4l2.8 2.8L16 9.6"/></svg>',
+  circle: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/></svg>'
 };
+
+/* 首页「最近打开」多选状态：uris 用 uri 做键，切换列表顺序也不会错 */
+let HOME_SEL = { on: false, uris: {} };
 
 /* ================= 首页 ================= */
 let HOME_ITEMS = [];
@@ -56,14 +61,22 @@ function renderHome() {
       .map(f => fileItem(f, null));
   HOME_STARS = S.stars.slice();
 
+  const recentMode = !hasFolder && HOME_ITEMS.length > 0;
+  const selecting = HOME_SEL.on && recentMode;
+  if (HOME_SEL.on && !recentMode) { HOME_SEL.on = false; HOME_SEL.uris = {}; }
+  const selCount = selecting ? HOME_ITEMS.filter(f => HOME_SEL.uris[f.uri]).length : 0;
+
   const rowHtml = (f, i, kind) => {
+    const on = selecting && !!HOME_SEL.uris[f.uri];
     const meta = kind === 'star'
       ? '收藏'
       : f.isDir
         ? '文件夹'
         : [fmtSize(f.size), f.mtime ? fmtRel(f.mtime) : ''].filter(Boolean).join(' · ');
-    return `<div class="row" data-kind="${kind}" data-i="${i}" onclick="rowTap(this)">
-      <div class="ri${f.isDir ? ' dir' : ''}">${f.isDir ? ICON.folder : 'MD'}</div>
+    const badge = f.isDir ? ICON.folder : (isSrtName(f.name) ? 'SRT' : 'MD');
+    return `<div class="row${selecting ? ' selecting' : ''}${on ? ' on' : ''}" data-kind="${kind}" data-i="${i}" onclick="rowTap(this)">
+      ${selecting ? `<span class="ck">${on ? ICON.check : ICON.circle}</span>` : ''}
+      <div class="ri${f.isDir ? ' dir' : ''}">${badge}</div>
       <div class="rt"><b>${esc(f.isDir ? f.name : baseName(f.name))}</b>
         <span>${esc(meta || f.name)}</span></div>
       <button class="more" onclick="event.stopPropagation();rowMenuEl(this)">${ICON.more}</button>
@@ -100,7 +113,7 @@ function renderHome() {
     : '';
 
   let starSec = '';
-  if (HOME_STARS.length) {
+  if (HOME_STARS.length && !selecting) {
     starSec = `<div class="sec"><h4>收藏</h4><span>${HOME_STARS.length}</span></div>`
       + HOME_STARS.map((f, i) => rowHtml(fileItem(f, f.parentId), i, 'star')).join('');
   }
@@ -119,7 +132,9 @@ function renderHome() {
         </div></div>`;
     }
   } else if (HOME_ITEMS.length) {
-    body = `<div class="sec"><h4>最近打开</h4><span>${HOME_ITEMS.length}</span></div>`
+    body = (selecting
+      ? `<div class="sec"><h4>最近打开</h4><span>已选 ${selCount} 项</span></div>`
+      : `<div class="sec"><h4>最近打开</h4><div class="secr"><span>${HOME_ITEMS.length} 项</span><button class="secact" onclick="enterHomeSelect()">管理</button></div></div>`)
       + HOME_ITEMS.map((f, i) => rowHtml(f, i, 'file')).join('');
   } else {
     body = `<div class="empty">${ICON.empty}<h3>开始写第一篇</h3>
@@ -128,6 +143,25 @@ function renderHome() {
         <button class="btn pri" onclick="chooseFolder()">选一个文件夹</button>
         <button class="btn ghost" onclick="chooseFile()">打开一个文件</button>
       </div></div>`;
+  }
+
+  if (selecting) {
+    const allOn = selCount === HOME_ITEMS.length;
+    el.innerHTML = `
+    <div class="top">
+      <button class="icon-btn" onclick="exitHomeSelect()" title="退出选择">${ICON.close}</button>
+      <div class="tb-mid">
+        <div class="tb-title">已选 ${selCount} 项</div>
+        <div class="tb-sub">只从「最近打开」里去掉，文件还在手机上</div>
+      </div>
+      <button class="selall" onclick="toggleSelectAllRecent()">${allOn ? '取消全选' : '全选'}</button>
+    </div>
+    <div class="listwrap">${body}</div>
+    <div class="selbar">
+      <button class="btn ghost" onclick="exitHomeSelect()">取消</button>
+      <button class="btn danger" onclick="deleteSelectedRecent()"${selCount ? '' : ' disabled'}>移除所选${selCount ? '（' + selCount + '）' : ''}</button>
+    </div>`;
+    return;
   }
 
   el.innerHTML = `
@@ -146,10 +180,68 @@ function renderHome() {
     <button class="fab" onclick="newDocSheet()">${ICON.plus}</button>`;
 }
 
+/* ---------------- 最近打开：多选移除 ---------------- */
+function enterHomeSelect(uri) {
+  if (S.folder) { toast('没连文件夹时才显示「最近打开」'); return; }
+  if (!S.recent.length) { toast('还没有最近打开的文件'); return; }
+  HOME_SEL = { on: true, uris: {} };
+  if (uri) HOME_SEL.uris[uri] = 1;
+  if (VIEW !== 'home') { VIEW = 'home'; render(); return; }
+  renderHome();
+}
+
+function exitHomeSelect() {
+  HOME_SEL = { on: false, uris: {} };
+  if (VIEW === 'home') renderHome();
+}
+
+function toggleSelectAllRecent() {
+  const allOn = HOME_ITEMS.length > 0 && HOME_ITEMS.every(it => HOME_SEL.uris[it.uri]);
+  HOME_SEL.uris = {};
+  if (!allOn) HOME_ITEMS.forEach(it => { HOME_SEL.uris[it.uri] = 1; });
+  renderHome();
+}
+
+function deleteSelectedRecent() {
+  const uris = Object.keys(HOME_SEL.uris);
+  if (!uris.length) return;
+  const picked = S.recent.filter(r => HOME_SEL.uris[r.uri]);
+  const names = picked.map(r => baseName(r.name) || r.name);
+  openSheet({
+    title: '移除 ' + uris.length + ' 项？',
+    desc: '只清掉「最近打开」里的记录，手机里的文件不会被删。',
+    body: `<div class="rmlist">${names.slice(0, 6).map(n => `<div class="rmrow">${esc(n)}</div>`).join('')}${
+      names.length > 6 ? `<div class="rmmore">还有 ${names.length - 6} 项…</div>` : ''}</div>`,
+    foot: `<button class="btn ghost" data-act="c">取消</button><button class="btn danger" data-act="ok">移除</button>`,
+    actions: {
+      c: closeSheet,
+      ok: () => {
+        closeSheet();
+        const cut = {};
+        uris.forEach(u => { cut[u] = 1; });
+        S.recent = S.recent.filter(r => !cut[r.uri]);
+        if (S.last && cut[S.last.uri]) S.last = null;
+        save();
+        HOME_SEL = { on: false, uris: {} };
+        renderHome();
+        toast('已移除 ' + picked.length + ' 项');
+      }
+    }
+  });
+}
+
 function rowTap(el) {
   if (LP_DONE) { LP_DONE = false; return; }
   const kind = el.getAttribute('data-kind');
   const i = +el.getAttribute('data-i');
+  if (HOME_SEL.on) {
+    const it = kind === 'star' ? HOME_STARS[i] : HOME_ITEMS[i];
+    if (!it) return;
+    if (HOME_SEL.uris[it.uri]) delete HOME_SEL.uris[it.uri];
+    else HOME_SEL.uris[it.uri] = 1;
+    renderHome();
+    return;
+  }
   const it = kind === 'star' ? HOME_STARS[i] : HOME_ITEMS[i];
   if (!it) return;
   if (it.isDir) { enterDir(it); return; }
@@ -157,11 +249,13 @@ function rowTap(el) {
 }
 
 function rowMenuEl(el) {
-  const kind = el.closest('.row').getAttribute('data-kind');
-  const i = +el.closest('.row').getAttribute('data-i');
+  const row = el.closest('.row');
+  if (!row) return;
+  const kind = row.getAttribute('data-kind');
+  const i = +row.getAttribute('data-i');
   const it = (kind === 'star' ? HOME_STARS[i] : HOME_ITEMS[i]);
   if (!it) return;
-  rowMenu(it);
+  rowMenu(it, kind);
 }
 
 /* 长按 */
@@ -174,7 +268,12 @@ function bindLongPress() {
     clearTimeout(LP_TIMER);
     LP_TIMER = setTimeout(() => {
       LP_DONE = true;
-      rowMenuEl(row.querySelector('.more') || row);
+      if (VIEW === 'home' && !S.folder && !HOME_SEL.on && row.getAttribute('data-kind') === 'file') {
+        const it = HOME_ITEMS[+row.getAttribute('data-i')];
+        if (it) enterHomeSelect(it.uri);
+      } else if (!HOME_SEL.on) {
+        rowMenuEl(row.querySelector('.more') || row);
+      }
       if (window.navigator && navigator.vibrate) navigator.vibrate(12);
     }, 450);
   }, { passive: true });
@@ -202,7 +301,7 @@ function restoreDraft(i) {
 }
 
 /* ================= 列表菜单 ================= */
-function rowMenu(it) {
+function rowMenu(it, kind) {
   if (it.isDir) {
     openSheet({
       title: it.name,
@@ -220,6 +319,7 @@ function rowMenu(it) {
   }
   const starred = isStarred(it.uri);
   const inFolder = !!(it.treeUri && it.docId);
+  const fromRecent = kind === 'file' && !S.folder;
   openSheet({
     title: baseName(it.name),
     desc: inFolder ? (it.parentId ? '在当前文件夹里' : '在已连接的文件夹里') : '通过「打开」进来的文件',
@@ -231,6 +331,7 @@ function rowMenu(it) {
       ${inFolder ? `<button data-act="rename">${ICON.edit}<b>重命名</b></button>` : ''}
       <button data-act="html">${ICON.file}<b>导出 HTML</b></button>
       <button data-act="share">${ICON.share}<b>系统分享</b></button>
+      ${fromRecent ? `<button data-act="unrecent">${ICON.close}<b>从最近打开移除</b><span class="tail">文件还在手机上</span></button>` : ''}
       ${inFolder ? `<button class="danger" data-act="del">${ICON.close}<b>删除</b></button>` : ''}
     </div>`,
     actions: {
@@ -241,6 +342,14 @@ function rowMenu(it) {
       rename: () => { closeSheet(); openRenameSheet(it, null); },
       html: () => { closeSheet(); exportItemHtml(it); },
       share: () => { closeSheet(); shareItem(it); },
+      unrecent: () => {
+        closeSheet();
+        S.recent = S.recent.filter(x => x.uri !== it.uri);
+        if (S.last && S.last.uri === it.uri) S.last = null;
+        save();
+        renderHome();
+        toast('已从最近打开移除');
+      },
       del: () => { closeSheet(); confirmDelete(it); }
     }
   });
@@ -301,7 +410,7 @@ function openRenameSheet(it, cb) {
     title: isDir ? '重命名文件夹' : '重命名',
     body: `<div class="field"><label>${isDir ? '文件夹名' : '文件名'}</label>
       <input id="rnInput" value="${esc(isDir ? it.name : baseName(it.name))}" autocapitalize="off" autocomplete="off"></div>
-      ${isDir ? '' : '<div style="font-size:12px;color:var(--ink2);margin-top:-6px">不用写 .md，会自动补上</div>'}`,
+      ${isDir ? '' : `<div style="font-size:12px;color:var(--ink2);margin-top:-6px">不用写 ${isSrtName(it.name) ? '.srt' : '.md'}，会自动补上</div>`}`,
     foot: `<button class="btn ghost" data-act="cancel">取消</button><button class="btn pri" data-act="ok">改名</button>`,
     onMount: () => {
       const i = document.getElementById('rnInput');
@@ -312,7 +421,7 @@ function openRenameSheet(it, cb) {
       ok: async () => {
         const v = safeName(document.getElementById('rnInput').value);
         if (!v) { toast('名字不能空'); return; }
-        const nm = isDir ? v : (isMd(v) ? v : v + '.md');
+        const nm = isDir ? v : (isMd(v) ? v : v + (isSrtName(it.name) ? '.srt' : '.md'));
         closeSheet();
         try {
           const r = await call('renameDoc', {
@@ -488,7 +597,8 @@ function newDocSheet() {
     title: '新建一篇',
     desc: S.folder ? '会存到「' + (inSubDir() ? S.dir.name : S.folder.name) + '」里' : '还没有连文件夹，保存时会让你选位置',
     body: `<div class="field"><label>文件名</label>
-      <input id="ndInput" value="${esc(def)}" autocapitalize="off" autocomplete="off"></div>`,
+      <input id="ndInput" value="${esc(def)}" autocapitalize="off" autocomplete="off"></div>
+      <p class="hint">文件名以 .srt 结尾，会按字幕文件来编辑和预览。</p>`,
     foot: `<button class="btn ghost" data-act="cancel">取消</button><button class="btn pri" data-act="ok">新建</button>`,
     onMount: () => { const i = document.getElementById('ndInput'); if (i) { i.focus(); i.select(); } },
     actions: {
@@ -551,19 +661,20 @@ function folderMenu() {
 function openEditorMenu() {
   if (!E) return;
   const canCopy = !!(E.treeUri && E.docId && S.folder);
+  const srt = isSrtDoc();
   openSheet({
     title: baseName(E.name),
-    desc: E.uri ? (E.treeUri ? '在当前文件夹里' : '单独打开的文件') : '还没保存过',
+    desc: (srt ? 'SRT 字幕 · ' : '') + (E.uri ? (E.treeUri ? '在当前文件夹里' : '单独打开的文件') : '还没保存过'),
     body: `<div class="menu">
-      <button data-act="outline">${ICON.toc}<b>大纲</b></button>
+      ${srt ? '' : `<button data-act="outline">${ICON.toc}<b>大纲</b></button>`}
       <button data-act="save">${ICON.save}<b>立即保存</b><span class="tail">${E.dirty ? '有改动' : '已是最新'}</span></button>
       <button data-act="history">${ICON.history}<b>版本历史</b><span class="tail">最近 20 个</span></button>
       ${canCopy ? `<button data-act="copy">${ICON.copy}<b>另存为副本</b><span class="tail">逐字节复制</span></button>` : ''}
       ${canCopy ? `<button data-act="move">${ICON.move}<b>移动到…</b></button>` : ''}
       <button data-act="rename">${ICON.edit}<b>重命名</b></button>
-      <button data-act="html">${ICON.file}<b>导出 HTML</b></button>
+      ${srt ? '' : `<button data-act="html">${ICON.file}<b>导出 HTML</b></button>
       <button data-act="pdf">${ICON.file}<b>导出 PDF</b><small>走系统打印，选「另存为 PDF」</small></button>
-      <button data-act="copyhtml">${ICON.code}<b>复制为富文本</b><small>粘到微信/邮件保留格式</small></button>
+      <button data-act="copyhtml">${ICON.code}<b>复制为富文本</b><small>粘到微信/邮件保留格式</small></button>`}
       <button data-act="share">${ICON.share}<b>系统分享</b></button>
       <button data-act="rich">${ICON.code}<b>语法高亮</b><span class="tail">${S.rich ? '开' : '关'}</span></button>
       <button data-act="gutter">${ICON.toc}<b>行号</b><span class="tail">${S.gutter ? '开' : '关'}</span></button>
@@ -616,7 +727,7 @@ function openRename() {
           const v = safeName(document.getElementById('rcInput').value);
           if (!v) return;
           closeSheet();
-          E.name = isMd(v) ? v : v + '.md';
+          E.name = isMd(v) ? v : v + (isSrtName(E.name) ? '.srt' : '.md');
           await saveAsDialog();
         }
       }
@@ -684,6 +795,7 @@ function openHomeMenu() {
     title: '设置',
     body: `<div class="menu">
       <button data-act="search">${ICON.search}<b>搜索文件夹内容</b><small>在已连接文件夹里全文搜索</small></button>
+      ${!S.folder && S.recent.length ? `<button data-act="recentsel">${ICON.history}<b>管理最近打开</b><span class="tail">${S.recent.length} 项</span></button>` : ''}
       ${S.folder ? `<button data-act="foldermenu">${ICON.folder}<b>文件夹</b><span class="tail">${esc(S.folder.name)}</span></button>` : ''}
       <button data-act="theme">${resolveDark() ? ICON.moon : ICON.sun}<b>主题</b><span class="tail">${S.theme === 'auto' ? '跟随系统' : S.theme === 'dark' ? '深色' : '浅色'}</span></button>
       <button data-act="size">${ICON.edit}<b>正文字号</b><span class="tail">${S.size === 's' ? '小' : S.size === 'l' ? '大' : '中'}</span></button>
@@ -692,10 +804,11 @@ function openHomeMenu() {
       <button data-act="gutter">${ICON.toc}<b>行号</b><span class="tail">${S.gutter ? '开' : '关'}</span></button>
       <button data-act="sort">${ICON.toc}<b>排序</b><span class="tail">${S.sort === 'name' ? '按文件名' : '按修改时间'}</span></button>
       <button data-act="open">${ICON.file}<b>打开单个文件</b></button>
-      <button data-act="about">${ICON.empty}<b>关于</b><span class="tail">v1.1</span></button>
+      <button data-act="about">${ICON.empty}<b>关于</b><span class="tail">v1.2</span></button>
     </div>`,
     actions: {
       search: () => { closeSheet(); openSearchSheet(); },
+      recentsel: () => { closeSheet(); setTimeout(() => enterHomeSelect(), 60); },
       foldermenu: () => { closeSheet(); folderMenu(); },
       theme: () => { closeSheet(); openThemeSheet(); },
       size: () => { closeSheet(); openSizeSheet(); },
@@ -845,11 +958,12 @@ async function runFolderSearch(q) {
 function openAbout() {
   openSheet({
     title: 'Markdown 笔记',
-    desc: 'v1.1 · 纯离线',
+    desc: 'v1.2 · 纯离线',
     body: `<div style="font-size:13.5px;line-height:1.75;color:var(--ink2);padding:4px 0 10px">
       <p style="margin:0 0 10px">手机上写 md 的小工具。文件存在你自己的文件夹里，App 不联网、不上传、不收集任何东西。</p>
       <p style="margin:0 0 10px"><b style="color:var(--ink)">编辑</b>：高亮、行号、当前行、撤销重做、查找替换、三档视图（编辑/分屏/预览）。</p>
-      <p style="margin:0 0 10px"><b style="color:var(--ink)">文件</b>：目录树、新建、改名、删除、移动、副本、收藏、多标签。</p>
+      <p style="margin:0 0 10px"><b style="color:var(--ink)">文件</b>：目录树、新建、改名、删除、移动、副本、收藏、多标签、最近打开多选移除。</p>
+      <p style="margin:0 0 10px"><b style="color:var(--ink)">字幕</b>：.srt 文件按字幕编辑与预览，时间码校验，保留原编码（UTF-8 / BOM / GBK）写回。</p>
       <p style="margin:0 0 10px"><b style="color:var(--ink)">兜底</b>：草稿恢复、每次保存前的上一版备份、最近 20 个版本快照。</p>
       <p style="margin:0"><b style="color:var(--ink)">注意</b>：预览里的本地图片受安卓 WebView 限制，可能显示成空白；导出 HTML 后在电脑上打开就正常了。</p>
     </div>`,
